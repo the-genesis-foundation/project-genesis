@@ -37,7 +37,7 @@ Gate rule: never advance a phase just because code compiles (README section 10).
 1. Read this file and README section 1 before any work.
 2. Check the Progress Log below for the latest state and any claimed task.
 3. Claim a task by appending a log entry before starting, and update the entry when done.
-4. Never edit the blueprint PDF. Propose blueprint changes as README amendments plus a log entry.
+4. `README.md` is the only specification. Propose spec changes as README amendments plus a log entry, and never resurrect removed artifacts without the Technical Director's say-so.
 5. Commits use DCO sign-off (`git commit -s`) and conventional subjects (`docs(...)`, `feat(...)`, `fix(...)`).
 
 ## Verification gates
@@ -59,7 +59,7 @@ Note: work touching the Galactic Vault, item or currency economies, cross-server
 - 2026-11-30: Removed the frozen blueprint PDF from the working tree; the README is now the single canonical specification. The former v6.3 pending items (Vault in `schemas/host_api.toml`, capability flags in `genesis.toml`, staged Phase 7 rollout, Vault outage resilience) now stand as design work to fold into schemas and code when Phase 1 starts.
 - 2026-11-30: GitHub org `the-genesis-foundation` created and repo transferred from `fpresta0607/project-genesis`. Canonical URL is now `github.com/the-genesis-foundation/project-genesis`; local remote updated. README section 3 states the org as current, not planned. The originally planned name `genesis-universe` was unavailable (taken 2022 by an unrelated genuniverse.io project).
 - 2026-11-30: Corrected stale repo references: README now states the current repo (`github.com/fpresta0607/project-genesis`) with `genesis-universe` as the planned future org. SECURITY.md federation boundary updated to match the Galactic Vault amendment (Vault-signed grants, capability flags) instead of the old cosmetics-only rule.
-- 2026-11-30: Galactic Vault amendment written into README (section 1 vision, Golden Rule 5, section 9 Vault design + Jump Gate diagram, Phase 7 exit gate). Blueprint PDF intentionally untouched.
+- 2026-11-30: Galactic Vault amendment written into README (section 1 vision, Golden Rule 5, section 9 Vault design + Jump Gate diagram, Phase 7 exit gate). At this point the frozen v6.2 PDF still carried the old rules, which is what led to its retirement later the same day.
 - 2026-11-30: Open decision logged for the Technical Director: central Vault operator vs audited federation with quorum signing. Plan of record: start central for v1.0, keep schemas replaceable.
 - 2026-11-30: README rewritten in plain English for newcomer readability; the every-planet-is-its-own-game vision added to section 1.
-- 2026-11-30: Pending blueprint work for v6.3: fold the Vault into `schemas/host_api.toml` (signed item and power records), add capability flags to `genesis.toml` spec, stage the Phase 7 rollout (identity -> appearance -> inventory -> powers -> currency), and add Vault outage resilience to the red-team suite.
+- 2026-11-30: Pending spec work (formerly tagged v6.3): fold the Vault into `schemas/host_api.toml` (signed item and power records), add capability flags to `genesis.toml` spec, stage the Phase 7 rollout (identity -> appearance -> inventory -> powers -> currency), and add Vault outage resilience to the red-team suite.
