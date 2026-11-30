@@ -1,0 +1,65 @@
+# Project Genesis
+
+## What this repo is
+
+Public home of Project Genesis: an open-source multiplayer 3D universe where every planet is a real spherical world and its own game, built by talking to AI coding agents.
+Right now this repo holds design documents only, no engine code yet.
+
+## Where truth lives
+
+- `Project Genesis Open-Source Master Engineering Blueprint v6.2` (PDF) is the frozen source specification. Never edit it.
+- `README.md` is the living plain-English version of the blueprint, including amendments. Keep it in sync with every decision.
+- This `AGENTS.md` is the shared progress memory for every agent and human collaborator. Update it whenever state changes.
+
+## The vision in one paragraph
+
+Ready Player One style: one galactic character per player, with identity, appearance, weapons, powers, and possessions in a signed Galactic Vault that every planet checks.
+At the same time, every planet is its own game (battle royale, racing sim, kart racer, anything), built by chatting with AI agents and bounded only by the script sandbox and per-planet resource budgets.
+Security root: planet servers never mint possessions, only the Vault signs grants, and each planet's capability flags in `genesis.toml` decide what actually works locally.
+
+## Build-out status (phases per README section 10)
+
+| Phase | Milestone | Status |
+| :--- | :--- | :--- |
+| 0 | Technical Proof | Not started |
+| 1 | Reproducible Foundation | Not started |
+| 2 | Editable Voxel Planet | Not started |
+| 3 | v0.1 AI Toolchain Release | Not started |
+| 4 | Orbit, Ships & Interiors | Not started |
+| 5 | Multi-Style Visual Polish | Not started |
+| 6 | v0.5 Self-Hosting | Not started |
+| 7 | v1.0 Federation + Galactic Vault | Design amended 2026-11-30, see README section 9 |
+
+Current work stage: documentation and spec alignment. No code phases have started.
+Gate rule: never advance a phase just because code compiles (README section 10).
+
+## Collaboration protocol (Zed collab and any joining agent)
+
+1. Read this file and README section 1 before any work.
+2. Check the Progress Log below for the latest state and any claimed task.
+3. Claim a task by appending a log entry before starting, and update the entry when done.
+4. Never edit the blueprint PDF. Propose blueprint changes as README amendments plus a log entry.
+5. Commits use DCO sign-off (`git commit -s`) and conventional subjects (`docs(...)`, `feat(...)`, `fix(...)`).
+
+## Verification gates
+
+This repository is not initialized with `no-mistakes init`, so the full gate is unavailable here.
+
+- While coding, follow the tdd-workflow skill.
+- Completion gate: run the verification-loop skill (build, type check, lint, tests with coverage, security grep, diff review) and report its PASS/FAIL verdict before declaring work done.
+- For light, contained, review-only checks, deep-change-review is sufficient.
+- Escalators (auth, secrets, payments, SQL or migrations, deploy or infra, anything about to be pushed or pull-requested to a shared target) always take the heaviest gate available.
+- If unsure which tier applies, take the heavier gate.
+
+To promote this repository to the full no-mistakes gate, run `no-mistakes init` first.
+
+Note: work touching the Galactic Vault, item or currency economies, cross-server trust, or anything about to be pushed to a shared target always takes the heaviest gate available.
+
+## Progress log (append-only, newest first)
+
+- 2026-11-30: GitHub org `the-genesis-foundation` created and repo transferred from `fpresta0607/project-genesis`. Canonical URL is now `github.com/the-genesis-foundation/project-genesis`; local remote updated. README section 3 states the org as current, not planned. The originally planned name `genesis-universe` was unavailable (taken 2022 by an unrelated genuniverse.io project).
+- 2026-11-30: Corrected stale repo references: README now states the current repo (`github.com/fpresta0607/project-genesis`) with `genesis-universe` as the planned future org. SECURITY.md federation boundary updated to match the Galactic Vault amendment (Vault-signed grants, capability flags) instead of the old cosmetics-only rule.
+- 2026-11-30: Galactic Vault amendment written into README (section 1 vision, Golden Rule 5, section 9 Vault design + Jump Gate diagram, Phase 7 exit gate). Blueprint PDF intentionally untouched.
+- 2026-11-30: Open decision logged for the Technical Director: central Vault operator vs audited federation with quorum signing. Plan of record: start central for v1.0, keep schemas replaceable.
+- 2026-11-30: README rewritten in plain English for newcomer readability; the every-planet-is-its-own-game vision added to section 1.
+- 2026-11-30: Pending blueprint work for v6.3: fold the Vault into `schemas/host_api.toml` (signed item and power records), add capability flags to `genesis.toml` spec, stage the Phase 7 rollout (identity -> appearance -> inventory -> powers -> currency), and add Vault outage resilience to the red-team suite.

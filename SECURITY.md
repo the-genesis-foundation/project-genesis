@@ -17,4 +17,4 @@ Project Genesis treats player-authored Luau scripts, `.vxdelta` blobs, YAML reci
 
 - **Luau VM Cage**: Memory arena caps (`64 MB` planet / `1 MB` avatar), `Cycles64()` tick deadlines, 64-bit generational `FGenesisEntityHandle` indirection, deferred command queues, and bounded CBOR hot-reload (`depth <= 16`, `keys <= 4,096`, `<= 256 KB`).
 - **Continuous Fuzzing**: Automated `libFuzzer` targets in `sim-core/fuzz/` cover CBOR deserialization, YAML ENU recipes, `.vxdelta` decoding, and C++ Luau closures.
-- **Zero-Trust Federation (Phase 7)**: Cross-cluster Jump Gate transfers use mutual TLS 1.3 and Ed25519 challenge-response (`nonce + 30s TTL`), clamp incoming visuals locally, and never accept external wallet, inventory, or stat claims.
+- **Zero-Trust Federation (Phase 7)**: Cross-cluster Jump Gate transfers use mutual TLS 1.3 and Ed25519 challenge-response (`nonce + 30s TTL`), verify identity, appearance, inventory, and power grants against signed Galactic Vault records, and never accept possession claims from another server without a Vault signature. Each destination applies its own capability flags to decide what works locally.

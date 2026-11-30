@@ -4,7 +4,7 @@
 
 ### Self-Building 3D Space-to-Street Universe
 
-**Fly from deep orbit to city streets, carve spherical voxel worlds, walk inside moving starships, and build districts with AI coding agents.**
+**Fly from deep space down to city streets. Reshape whole planets. Walk inside moving starships. And build your own game by just talking to AI.**
 
 [![Engine](https://img.shields.io/badge/Unreal_Engine-5.8_%28C%2B%2B20%29-0E1128?style=for-the-badge&logo=unrealengine)](https://www.unrealengine.com/)
 [![Tooling](https://img.shields.io/badge/Rust-1.88%2B_MCP_%26_CLI-DEA584?style=for-the-badge&logo=rust)](https://www.rust-lang.org/)
@@ -14,7 +14,7 @@
 
 ![Project Genesis Space-to-Street Universe](docs/images/hero-universe.jpg)
 
-*Open-Source Master Engineering Blueprint v6.2 (29 November 2026) - distilled into a plain-English visual guide.*
+*Open-Source Master Engineering Blueprint v6.2 (29 November 2026) - retold in plain English.*
 
 [60-Second Overview](#1-what-is-project-genesis-in-60-seconds) · [Locked Rules](#2-the-7-golden-rules-no-surprises) · [Repos & Tracks](#3-how-the-code--licensing-are-organized) · [Planetary Rendering](#5-how-planets-look--stream-orbit-to-street) · [Ships & Physics](#6-space-flight-orbits--walkable-starships) · [AI World Builder](#8-ai-world-building-with-genesis-mcp) · [Self-Hosting](#9-self-hosting-stage-a--zero-trust-federation) · [Roadmap](#10-the-8-phase-proof-driven-roadmap--benchmarks)
 
@@ -24,15 +24,43 @@
 
 ## 1. What Is Project Genesis (In 60 Seconds)?
 
-Project Genesis is an open-source, multiplayer 3D universe built on **Unreal Engine 5.8** (`C++20`), **Rust 1.88+**, and **Luau**.
-Think of it like a tiny playable solar system where every planet is a real 3D sphere you can fly down to, reshape with voxel tools, and populate with cities.
+Project Genesis is a free, open-source multiplayer 3D universe.
+It runs on **Unreal Engine 5.8** (`C++20`), **Rust**, and **Luau** (the scripting language Roblox uses).
+Think of a small solar system where every planet is a real round world you can fly down to, dig into, and fill with cities.
 
-Instead of forcing players to learn clunky in-game "Creative Mode" menus, creators build districts, roads, and game modes by talking to AI coding agents (**Claude Code** or **Google Antigravity**).
-Those AI agents don't guess 3D coordinates.
-They call deterministic **Rust Model Context Protocol (MCP)** spatial solvers backed by the exact same C++ terrain math the game server runs.
+### The Big Idea: Every Planet Is Its Own Game
 
-Instead of paying for proprietary middleware, Project Genesis removes paid dependencies completely.
-There is no Perforce P4, no commercial RealtimeMeshComponent (RMC) Pro, and no paid voxel plugins.
+Each creator picks what their planet becomes.
+One person turns their planet into a battle royale, Fortnite style.
+Another builds a realistic racing simulator, Forza style.
+A third makes an arcade kart racer, Mario Kart style.
+All three planets live in the same universe, run on the same engine core, and were all built by chatting with AI agents.
+
+Your game mode belongs to your planet.
+It stays on your planet.
+It must fit inside your planet's resource budget, so one planet's game mode can never slow down or crash anyone else's world.
+
+### One Galactic Character (Ready Player One Style)
+
+You don't build a new character on every planet.
+You build one galactic character, once.
+Your identity, look, weapons, powers, and possessions live in the **Galactic Vault**, a signed player registry that every planet checks (details in section 9).
+So your character and your stuff exist on every planet.
+Each planet's owner still decides what actually *works* there, like a kart world switching off weapons.
+
+### How People Build
+
+You don't learn clunky in-game "Creative Mode" menus.
+You tell an AI coding agent (**Claude Code** or **Google Antigravity**) what you want, like "put a fishing town on the coast."
+The AI doesn't guess 3D coordinates and hope for the best.
+It calls real measuring and layout tools - the **Rust Model Context Protocol (MCP)** solvers - which use the exact same terrain math the game server runs.
+So when the AI says "this ground is flat enough to build on," it's true.
+
+### No Paid Parts
+
+The project removes every paid dependency.
+No Perforce, no paid mesh plugin, no paid voxel tools.
+Everything in the core is free and open source.
 
 ### The Big Picture
 
@@ -44,31 +72,33 @@ flowchart TB
         Op["Self-Host Operator (Docker Compose)"]
     end
 
-    subgraph Tooling["Deterministic Authoring & CLI (Rust 1.88+)"]
+    subgraph Tooling["AI Building Tools (Rust 1.88+)"]
         CLI["genesis-cli (init / dev / validate / push)"]
-        MCP["genesis-mcp (SAT OBB Packing & Slope A* Solvers)"]
-        FFI["C FFI Bridge"]
+        MCP["genesis-mcp (measuring, layout & validation tools)"]
+        FFI["Direct plug into the game's own math"]
     end
 
-    subgraph Core["Shared Simulation Brain (Pure C++20 Static Lib)"]
-        SimCore["GenesisSimCore (Cube-Sphere, FastNoise2, Surface Nets, Kepler Orbits, Luau VM Cage)"]
+    subgraph Core["Shared Simulation Brain (Pure C++20)"]
+        SimCore["GenesisSimCore (planet shapes, terrain, orbits, script cage)"]
     end
 
     subgraph Runtime["Unreal Engine 5.8 Adapter & Server"]
-        UE["Thin UE 5.8 Plugins (GenesisTerrain, GenesisFlight, GenesisRenderStyles, GenesisLuau)"]
+        UE["Thin UE 5.8 Plugins (terrain, flight, visuals, scripts)"]
         RMC["RMC Core (MIT) + Iris 30 Hz Networking"]
     end
 
-    subgraph Infra["Stage A Self-Hosted Stack (24.5 GB Ceiling)"]
-        Forgejo["Forgejo (1 Repo per Planet)"]
-        PG["PostgreSQL 17 (Ledgers & Leases)"]
-        R2["HTTPS / R2 (.vxdelta Snapshots)"]
-        Redis["Redis (3D Sector Hash) + Caddy TLS"]
+    subgraph Infra["Self-Hosted Server Stack (24.5 GB budget)"]
+        Forgejo["Forgejo (1 repo per planet)"]
+        PG["PostgreSQL 17 (money & ship handoff records)"]
+        R2["HTTPS / R2 (terrain snapshots)"]
+        Redis["Redis + Caddy (find players & encrypt traffic)"]
     end
 
-    AI -->|"Prompts & Spatial Queries"| MCP
-    Player <-->|"30 Hz Iris + Live Delta Ring"| UE
-    Player -->|"Bulk .vxdelta Pull"| R2
+    Vault["Galactic Vault (signed player profiles & possessions)"]
+
+    AI -->|"Prompts & measuring requests"| MCP
+    Player <-->|"30 Hz game state + live terrain edits"| UE
+    Player -->|"Download terrain snapshots"| R2
     Op -->|"docker compose up"| Infra
     CLI --> MCP
     MCP --> FFI --> SimCore
@@ -76,42 +106,43 @@ flowchart TB
     UE --> RMC
     UE <--> PG
     UE <--> Redis
+    UE <-->|"Verify player grants"| Vault
     CLI -->|"git push"| Forgejo
 ```
 
 **Why this matters:**
-- **Zero drift between tools and game**: Because `genesis-mcp` calls `GenesisSimCore` over a C Foreign Function Interface (FFI), your AI tool measures the exact same hills, slopes, and oceans that players walk on.
-- **Playable planet first**: Version `v0.1` ships as one networked spherical planet with editable voxels and AI district building before expanding into multi-planet space flight (`Phase 4`), self-hosting (`v0.5`), and Jump Gate federation (`v1.0`).
-- **UE6 future-proof**: All heavy math lives inside `GenesisSimCore` with zero Unreal Engine headers, so upgrading engines later only swaps thin adapter glue.
+- **The AI's tools never lie**: The AI measures terrain through the same math the server uses, so what it builds is what players walk on.
+- **One planet first**: Version `v0.1` is a single playable planet with diggable terrain and AI city building. Space flight (`Phase 4`), self-hosting (`v0.5`), and planet-to-planet travel (`v1.0`) unlock later, each behind hard tests.
+- **Ready for the next engine**: All heavy math lives in `GenesisSimCore` with zero Unreal Engine code inside. If Unreal Engine 6 arrives later, we swap the thin adapter layer and keep the brain.
 
 ---
 
 ## 2. The 7 Golden Rules (No Surprises)
 
-Before writing a single line of engine code, v6.2 locks seven foundational engineering decisions so nothing breaks halfway through development.
+Before writing engine code, v6.2 locks seven decisions so nothing breaks halfway through development.
 
-| # | Decision | Plain-English Rule | Concrete Engineering Spec |
+| # | Decision | Plain-English Rule | What That Means in Practice |
 | :--- | :--- | :--- | :--- |
-| **1** | **Ship `v0.1` as One Planet First** | Prove the gameplay loop on one spherical world before building galaxies or federation ops. | Single-host networked sphere with voxel sculpting and AI authoring first; space flight (`Phase 4`), self-hosting (`Phase 6`), and Jump Gates (`Phase 7`) unlock behind hard test gates. |
-| **2** | **100% MIT RMC Core (Zero Pro)** | Never depend on paid RMC Pro features or runtime Nanite on procedural terrain. | Uses MIT `RealtimeMeshComponent` Core only; Nanite is used strictly for static `.uasset` building kits via `UHierarchicalInstancedStaticMeshComponent`, while `FGenesisCubeSphereQuadtree` handles streaming. |
-| **3** | **EULA-Safe Server Packaging** | Never distribute Epic-linked dedicated server binaries publicly without written clearance. | Official dedicated server Open Container Initiative (OCI) images stay private; self-hosters build `genesis-server:local` locally in ~20s via `scripts/pack-local-server-oci.sh`. |
-| **4** | **Operational Planet Size** | Build a crisp, walkable 10 km planet instead of an empty, laggy Earth-sized void. | `10 km` default radius (`8-24 km` supported), `6` cube faces, `32^3` Surface Nets leaf chunks (`0.5 m` voxels, `16 m` edge, `78.6 KB` padded buffer), `16` players (`32` stretch), `<= 20` sculpt ops/sec shard-wide. |
-| **5** | **Strict Jump Gate Boundary** | Never trust another server's wallet balances, weapons, or scripts. | In `Phase 7`, only player identity (`eos_puid` / Decentralized Identifier), friend presence, and budget-clamped cosmetic visuals cross Jump Gates; currencies, stats, and scripts stay cluster-locked. |
-| **6** | **Measured Percentile Benchmarks** | Never claim "60 FPS" or "0 ms jitter" without hardware specs and simulated lag. | Every target is tested as `p50` / `p95` / `p99` percentiles under `tc netem` (`80 ms` Round-Trip Time, `15 ms` jitter, `0.5%` packet loss) across Minimum, Recommended, and Stage A rigs. |
-| **7** | **Engine-Agnostic Core (`UE6` Seam)** | Keep game math independent of Unreal Engine's internal headers. | Terrain math, Surface Nets, Keplerian orbits, East-North-Up (ENU) solvers, and the Luau VM cage live in pure C++20 (`GenesisSimCore`), tested natively in under `3s`. |
+| **1** | **Ship `v0.1` as One Planet First** | Prove the fun on one spherical world before building galaxies or planet-to-planet travel. | One hosted planet with diggable terrain and AI building comes first. Space flight (`Phase 4`), self-hosting (`Phase 6`), and Jump Gates (`Phase 7`) unlock only after passing hard tests. |
+| **2** | **100% Free Mesh Plugin (Zero Pro)** | Never depend on paid plugin features or costly rendering on terrain. | Uses only the MIT-licensed `RealtimeMeshComponent` Core. Nanite rendering is used only for static building kits, while custom code streams the terrain. |
+| **3** | **Safe Server Packaging** | Never ship Epic-linked server software publicly without written permission. | Official server containers stay private. Self-hosters build their own server container locally in about 20 seconds with one script. |
+| **4** | **A Planet You Can Walk Across** | Build a crisp, walkable 10 km planet, not an empty, laggy Earth-sized void. | `10 km` default radius (`8-24 km` supported), `16` players (`32` stretch), diggable terrain at `0.5 m` detail, and at most `20` dig operations per second across the planet. |
+| **5** | **Planets Don't Trust Each Other, They Trust the Vault** | Never accept another server's word about money, weapons, or possessions. Check the signed Galactic Vault instead. | Identity, appearance, inventory, and powers are signed by the Galactic Vault, so no host can forge them. Each planet decides which item categories it allows with capability flags in `genesis.toml`. Planet currencies stay local until a global one lands in the last stage of `Phase 7`. |
+| **6** | **Real Numbers, Not Vibes** | Never claim "60 FPS" without saying which hardware, and never skip fake lag in tests. | Every target is tested as average, 95th, and 99th percentile under simulated lag (`80 ms` round trip, `15 ms` jitter, `0.5%` packet loss) on minimum, recommended, and server hardware. |
+| **7** | **The Brain Doesn't Know Unreal Exists** | Keep all game math in a library that never includes Unreal Engine headers. | Terrain math, planet shapes, orbits, building layouts, and the script cage live in pure `C++20` (`GenesisSimCore`), tested natively in under `3s`. |
 
 <details>
-<summary><strong>Deep Dive: How v6.2 Resolved All 9 Issues Found in the v6.1 Feasibility Audit</strong></summary>
+<summary><strong>Deep Dive: The 9 Problems Found in the v6.1 Audit and How v6.2 Fixed Each One</strong></summary>
 
-1. **UE5 EULA & Public OCI Risk**: Moved server containers to a private registry until written Epic approval; added `scripts/pack-local-server-oci.sh` for ~20s local wrapping.
-2. **RMC Core vs. Pro Conflict**: Stripped runtime Nanite from procedural terrain and moved quadtree spatial streaming into custom C++ `GenesisTerrain`.
-3. **Federation Trust Model**: Deferred Jump Gates to `Phase 7`, enforced cosmetic-only portability, added nonce + 30s TTL replay defense, Trust-On-First-Use (TOFU) key-pin Head-Up Display (HUD) warnings, and `PRE_JUMP` origin rollback.
-4. **Stage A RAM & CPU Pinning**: Lowered container memory ceiling from `29 GB` to `24.5 GB` (leaving `7.5 GB` for Linux page cache and runtime) and replaced hardcoded `cpuset` strings with `init-topology.sh` using `lscpu`.
-5. **UE 5.8 Migration Debt**: Extracted `GenesisSimCore` pure C++20 static library with standalone Clang/MSVC tests and a C FFI bridge to Rust.
-6. **Unproven Performance Claims**: Replaced vague targets with `p50` / `p95` / `p99` pass criteria across six automated Gauntlet/`netem` benchmarks (`BM-01` through `BM-06`).
-7. **Seamless Descent Cost**: Added a `1.5 ms/frame` RMC GPU upload budget, `180 m/s` atmospheric dive speed clamp, and parent-LOD collision + cloud-thickening fallback.
-8. **Stubbed MCP Snippets**: Replaced placeholder constants with real `GenesisSimCore` FFI terrain surveys, ChaCha8 SAT OBB packing, slope-penalized A* roads, and SHA-256 golden fixture tests.
-9. **Iris & Luau Sandbox Caveats**: Kept voxel chunks out of Iris (using R2 `.vxdelta` + reliable delta rings), added 64-bit generational entity handles, deferred Luau command queues, and added `libFuzzer` CBOR fuzzing.
+1. **Unreal EULA & public container risk**: Server containers moved to a private registry until Epic approves in writing. A script (`pack-local-server-oci.sh`) lets self-hosters build their own in ~20s.
+2. **Free vs paid plugin conflict**: Runtime Nanite was stripped from terrain. Streaming now lives in custom C++ (`GenesisTerrain`).
+3. **Travel trust model**: Planet-to-planet travel moved to `Phase 7`, allows appearance only, adds replay defense, warns players the first time they meet a new server, and rolls back safely if the far side fails.
+4. **Server RAM & CPU pinning**: Container memory ceiling lowered from `29 GB` to `24.5 GB`, and core assignment now detects the CPU at startup instead of hardcoding names.
+5. **Engine upgrade debt**: The pure `GenesisSimCore` library was extracted so it can be built and tested without Unreal.
+6. **Unproven claims**: Vague targets were replaced with pass/fail numbers across six automated benchmarks (`BM-01` through `BM-06`).
+7. **Cost of diving into atmosphere**: Added a `1.5 ms/frame` upload budget, a `180 m/s` speed clamp low over the ground, and a fallback that keeps collision active while detail loads.
+8. **Fake tool demos**: Placeholder constants were replaced with real terrain surveys, real building packing, real road pathfinding, and fingerprint (SHA-256) tests that prove identical output every time.
+9. **Networking & script risks**: Voxel chunks were kept out of the general sync system, scripts got safer handles and deferred commands, and automated fuzzing now attacks every data parser.
 
 </details>
 
@@ -119,18 +150,20 @@ Before writing a single line of engine code, v6.2 locks seven foundational engin
 
 ## 3. How the Code & Licensing Are Organized
 
-### Four-Boundary Repository Split
+### Four Repos, Four Jobs
 
-Putting 50 GB of binary 3D art inside a code repo ruins `git clone` speeds and slows down Continuous Integration (CI).
-On the other hand, splitting C++ plugins and Rust services into separate repos causes protocol drift.
-Project Genesis splits code and heavy assets cleanly across four boundaries under `github.com/genesis-universe/`:
+Putting 50 GB of 3D art inside a code repo ruins download speeds and slows down testing.
+But splitting the engine code and the game math into separate repos causes them to drift apart.
+Project Genesis lives in the `the-genesis-foundation` GitHub organization.
+Today that is one public repo: `github.com/the-genesis-foundation/project-genesis` (this repo).
+The other three boundaries below (asset kit, engine fork, planet repos) open as the project grows.
 
 ```mermaid
 flowchart LR
     R1["1. genesis (~25 MB Text Monorepo)\nPublic GitHub | MIT / Apache-2.0\nschemas, sim-core, engine-game, platform, deploy"]
     R2["2. genesis-assets (Binary Base Kit)\nPublic Git LFS Submodule | CC-BY-4.0\nSource .blend, Nanite kits, materials, SPDX manifest"]
     R3["3. UnrealEngine5.8 (Engine Fork)\nEpic GitHub Network | UE EULA\nPinned 5.8-release for CI InstalledBuild SDKs"]
-    R4["4. planet-* (Live World Repos)\nSelf-Hosted Forgejo | 1 Repo per Planet\nENU YAML recipes, sparse .vxdelta, Luau scripts"]
+    R4["4. planet-* (Live World Repos)\nSelf-Hosted Forgejo | 1 Repo per Planet\nlayout recipes, terrain edits, Luau scripts"]
 
     R1 -->|"Optional submodule mount at\nengine-game/Content/BaseLibrary"| R2
     R3 -->|"Provides read-only InstalledBuild\nto Tier-2 CI builder"| R1
@@ -138,21 +171,22 @@ flowchart LR
 ```
 
 **Why this feels great to work in:**
-- **2-second clone**: Cloning `genesis` downloads only ~25 MB of text, and the game still boots right away using the `<5 MB` procedural `GreyboxKit` fallback.
-- **No GPLv3 legal traps**: Standard GPLv3 conflicts with the Unreal Engine End User License Agreement (EULA).
-  Every Rust crate, schema, and deployment file uses dual **MIT OR Apache-2.0**; C++ core and adapters use **MIT**; starter templates use **CC0-1.0**; and original art assets use **CC-BY-4.0** verified by automated Software Package Data Exchange (SPDX) checks.
-- **Lightweight sign-off**: Contributors use Developer Certificate of Origin (DCO 1.1) via `git commit -s` (`Signed-off-by:`), avoiding heavy Contributor License Agreement (CLA) paperwork.
+- **2-second clone**: Cloning `genesis` downloads about 25 MB of text, and the game still boots right away using a tiny procedural placeholder kit.
+- **No legal traps**: Standard open-source licenses conflict with the Unreal Engine agreement, so every Rust crate, schema, and deployment file uses dual **MIT OR Apache-2.0**, C++ code uses **MIT**, starter templates use **CC0-1.0**, and art uses **CC-BY-4.0** with automated license checks.
+- **Light sign-off**: Contributors sign off with `git commit -s` instead of heavy legal paperwork.
 
-### Single Source of Truth Schema Codegen
+### One File Defines the Types Everywhere
 
-Instead of manually updating C++ headers, Rust structs, and Luau autocomplete types separately, `schemas/` drives all three deterministically in one command:
+Game rules and data types are written once, and one command regenerates the matching code for all three languages:
 
 ```mermaid
 flowchart LR
-    S["schemas/\nhost_api.toml + recipe_format.json"] -->|"cargo xtask codegen"| CPP["sim-core/ & engine-game/\nC++20 Luau Host Bindings"]
+    S["schemas/\nhost_api.toml + recipe_format.json"] -->|"cargo xtask codegen"| CPP["sim-core/ & engine-game/\nC++20 script bindings"]
     S -->|"cargo xtask codegen"| RS["platform/crates/genesis-types/\nRust Structs & Validators"]
     S -->|"cargo xtask codegen"| LUAU["planet-template/types/\ngenesis.d.luau Autocomplete"]
 ```
+
+Change the schema once and the C++ game, the Rust tools, and the script autocomplete all update together, with no chance of one drifting ahead of the others.
 
 <details>
 <summary><strong>Explore the Full <code>genesis/</code> Monorepo Directory Tree</strong></summary>
@@ -197,56 +231,59 @@ genesis/                                  # Primary Public Code Monorepo (~25 MB
 
 ## 4. Pick Your Track (4 Ways to Jump In)
 
-You don't need Unreal Engine 5.8 installed unless you are actively changing engine plugins.
-Pick the track that fits what you want to do:
+You don't need Unreal Engine 5.8 installed unless you're changing the engine plugins themselves.
+Pick the track that fits you:
 
 | Track | Who It Is For | What You Need Installed | Your Everyday Workflow |
 | :--- | :--- | :--- | :--- |
-| **Track 0: Players & Operators** | Players joining servers or operators hosting private star systems | Packaged client or Docker Engine | Join public planets, or run `init-topology.sh && docker compose up` after building a local server container via `pack-local-server-oci.sh`. |
-| **Track 1: Planet Vibe Coders** | World builders designing towns, terrain, and Luau gameplay | `genesis` CLI + Local Server + Claude Code / Antigravity | Run `genesis init my-world && genesis dev`, prompt your AI agent via `.mcp.json` spatial solvers, run `genesis validate`, and `git push`. |
-| **Track 2: Rust, SimCore & MCP Devs** | Systems devs working on math, CLI, MCP solvers, or backend APIs | Rust 1.88+ + Clang/CMake (**0 UE5 install**) | Clone `genesis` (~25 MB), edit `sim-core/`, `schemas/`, or `platform/`, and run native C++ tests, `libFuzzer`, and `cargo test --workspace` in `<45s`. |
-| **Track 3: UE 5.8 C++ Contributors** | Engine devs working on rendering, RMC terrain, flight, or Iris networking | UE 5.8 Source + RockyLinux8 Clang SDK + Rust | Clone `genesis` (boots with `GreyboxKit` or optional `genesis-assets`), run `cargo xtask codegen && cargo xtask ue-gen`, and compile plugins. |
+| **Track 0: Players & Operators** | Players joining servers or operators hosting their own star systems | Packaged game client or Docker Engine | Join public planets, or run `init-topology.sh && docker compose up` after building a local server container with `pack-local-server-oci.sh`. |
+| **Track 1: Planet Vibe Coders** | Creators who want their own planet and their own game mode on it | `genesis` CLI + Local Server + Claude Code / Antigravity | Run `genesis init my-world && genesis dev`, describe what you want to your AI agent (it uses the `.mcp.json` measuring tools), run `genesis validate`, and `git push`. This is the track for "my planet is a battle royale" or "my planet is a racing world." |
+| **Track 2: Rust, SimCore & MCP Devs** | Systems developers working on math, CLI, tools, or backend APIs | Rust 1.88+ + Clang/CMake (**no UE5 install**) | Clone `genesis` (~25 MB), edit `sim-core/`, `schemas/`, or `platform/`, and run native C++ tests, fuzzing, and `cargo test --workspace` in under 45 seconds. |
+| **Track 3: UE 5.8 C++ Contributors** | Engine developers working on rendering, terrain, flight, or networking | UE 5.8 Source + RockyLinux8 Clang SDK + Rust | Clone `genesis` (boots with `GreyboxKit` or optional `genesis-assets`), run `cargo xtask codegen && cargo xtask ue-gen`, and compile plugins. |
 
-### Two-Tier Fork-Safe CI Security
+### Two-Tier Code Review Security
 
 ```mermaid
 flowchart LR
-    PR["Pull Request Opened"] --> T1["Tier 1: GitHub-Hosted (<90s on every PR)\n• cargo xtask codegen --check\n• cargo clippy -- -D warnings & cargo nextest\n• sim-core CTest + short libFuzzer smoke\n• luau-analyze --strict + DCO + zero stray .uasset guard"]
-    T1 -->|"Only if engine-game/** or schemas/** changed\nAND maintainer adds safe-to-build-ue label"| T2["Tier 2: Maintainer-Gated Self-Hosted UE 5.8\n• Read-only UE 5.8 InstalledBuild + local Zen DDC\n• Headless Gauntlet benchmarks (BM-01 to BM-06)\n• Pushes server OCI to private registry\n• Signs client releases with Sigstore Cosign"]
+    PR["Pull Request Opened"] --> T1["Tier 1: GitHub-Hosted (<90s on every PR)\n• codegen up to date\n• Rust lint & tests\n• C++ tests + short fuzz smoke\n• strict script analysis + DCO + no stray art files"]
+    T1 -->|"Only if engine-game/** or schemas/** changed\nAND maintainer adds safe-to-build-ue label"| T2["Tier 2: Maintainer-Gated Self-Hosted UE 5.8\n• Read-only UE 5.8 InstalledBuild + local shader cache\n• Full automated benchmarks (BM-01 to BM-06)\n• Pushes server container to private registry\n• Signs client releases"]
 ```
+
+Every pull request gets a fast automated check.
+Only changes that touch the engine or the schemas get the slow full-engine build, and only after a maintainer approves it.
 
 ---
 
 ## 5. How Planets Look & Stream (Orbit to Street)
 
-Every planet is 100% 3D and continuously explorable from orbital space down to street level and underground caves.
-Instead of forcing the whole galaxy to look identical, each planet sets its own `render_profile` in `planet.toml`.
-Photorealistic cyberpunk cities and cel-shaded comic moons can orbit the same star side by side without screen-space post-processing bleeding between them.
+Every planet is a real 3D sphere you can explore continuously from space, through the clouds, down to street level and into caves.
+Each planet picks its own art style in `planet.toml`.
+A photorealistic cyberpunk city and a cartoon comic moon can orbit the same star side by side.
 
 ![Realistic PBR Lumen vs Cel-Shaded Toon Render Styles](docs/images/render-styles-comparison.jpg)
 
-### Multi-Style Visual Matrix
+### Two Art Styles, One Universe
 
-| Visual Dimension | `pbr_lumen` (Hyper-Real Metropolis) | `cel_stylized` (Toon / Comic World) | 3D Orbital & System Space |
+| Visual Dimension | `pbr_lumen` (Realistic City World) | `cel_stylized` (Toon / Comic World) | 3D Orbital & System Space |
 | :--- | :--- | :--- | :--- |
-| **Surface Shading** | UE 5.8 Substrate Physically Based Rendering (PBR) metallic/roughness materials + wet clearcoat | UE 5.8 native Substrate Toon stepped Bidirectional Reflectance Distribution Function (BRDF) + custom color ramps | Object-level material binding so mixed-style moons coexist in one camera view |
-| **Global Illumination** | Hardware-RT Lumen + MegaLights (Recommended); Lightweight GI (Minimum) | Lumen screen traces suppressed; UE 5.8 Lightweight GI + crisp directional sun | Analytical sun + planet albedo bounce; zero skybox baking |
-| **Edge & Atmosphere** | Physical Rayleigh/Mie `SkyAtmosphere` + `48-96` step Volumetric Clouds | Custom Depth/Stencil (`0x01`) Sobel ink outlines + stylized cloud bands | Dual-frustum 64-bit depth camera + ~500 KB CI-baked 3D orbital impostors |
-| **Ambient Life & Scatter** | GPU runtime Procedural Content Generation (PCG) street clutter + `MassEntity` pedestrian/hover traffic | GPU runtime PCG stylized flora/rocks + `MassEntity` village/creature loops | Keplerian planetary rails + Redis 3D sector-hash ship/gate beacons |
+| **Surface Shading** | UE 5.8 Substrate physically based materials with wet clearcoat | UE 5.8 native toon shading with custom color ramps | Materials bind per object, so a realistic moon and a cartoon moon can share one camera view |
+| **Global Illumination** | Hardware ray tracing + MegaLights (recommended); Lightweight GI (minimum) | Screen traces off; lightweight GI plus a crisp sun | Analytic sunlight and planet bounce light, nothing baked |
+| **Edge & Atmosphere** | Physically based sky + `48-96` step volumetric clouds | Ink outlines on objects + stylized cloud bands | A special depth camera handles huge distances, using small baked images for far planets |
+| **Ambient Life** | GPU spawns street clutter, pedestrians, and hover traffic locally | GPU spawns stylized plants, rocks, and creatures locally | Planets follow real orbital paths; ships and gates announce through the sector registry |
 
-### Orbit-to-Street Architecture & Voxel Streaming
+### Orbit to Street: How the Streaming Works
 
 ![Orbit-to-Street Cross-Section Architecture](docs/images/orbit-to-street-architecture.jpg)
 
-1. **Equal-Area Tangential Cube-Sphere + `32^3` Surface Nets**:
-   Each planet maps 6 cube faces (`f` in `0..5`) with coordinates `(u, v)` in `[-1, 1]^2` via `d = Normalize(tan(pi * u / 4), tan(pi * v / 4), 1)` multiplied by `(R_planet + h)` so chunks stay roughly equal in area even near poles and cube corners.
-   Tiles farther than `2 km` sample Single Instruction, Multiple Data (SIMD) **FastNoise2** heightfields.
-   Chunks closer than `2 km` switch to **`32^3` Naive Surface Nets** (`34^3` padded = `78,608` bytes fitting inside CPU L2 cache: `int8` quantized Signed Distance Field + `uint8` Substrate material index), allowing true caves, tunnels, and overhangs.
-   `FGenesisCubeSphereQuadtree` streams vertex/index buffers straight into MIT **RMC Core** (`URealtimeMeshSimple`) with dithered Level of Detail (LOD) blends, while the headless server skips visual meshes entirely and cooks Chaos physics collision only within `256 m` of active players or ships.
+1. **A round planet built like a cube, then inflated**:
+   The planet starts as a cube with 6 faces, inflated into a sphere so every face keeps roughly the same area, even at the poles and corners.
+   Terrain far away (beyond `2 km`) is computed from a fast noise function.
+   Terrain nearby switches to voxel data at `0.5 m` detail, which allows real caves, tunnels, and overhangs you can dig.
+   The nearby chunks are turned into meshes with a recipe called Naive Surface Nets and streamed to the GPU with smooth level-of-detail blending, while the headless server skips visuals and only builds physics collision within `256 m` of players or ships.
 
-2. **Out-of-Band Voxel Sync (Keeping Iris Fast)**:
-   Unreal's **Iris** replication system handles players, vehicles, ships, and up to `128` promoted Non-Player Characters (NPCs) at `30 Hz` - never raw voxel terrain chunks.
-   Terrain edits use two dedicated paths so late-joiners and diggers never stall gameplay:
+2. **Terrain edits travel on their own tracks, so digging never lags the game**:
+   Unreal's Iris sync system moves players, vehicles, ships, and up to `128` special NPCs at `30 Hz`, but never raw terrain chunks.
+   Terrain changes use two separate paths, so someone digging can never stall someone joining late:
 
 ```mermaid
 sequenceDiagram
@@ -254,28 +291,29 @@ sequenceDiagram
     participant R2 as HTTPS / R2 Snapshot Cache
     participant Server as UE 5.8 Dedicated Server (30 Hz)
 
-    Note over Client,Server: Path 1 - Late Join or World Load (Bulk Pull)
-    Client->>R2: Fetch compressed RLE .vxdelta (planet_id, chunk_key, snapshot_seq)
-    R2-->>Client: Cached SHA-256 terrain baseline
+    Note over Client,Server: Path 1 - Joining late or loading the world (big download)
+    Client->>R2: Fetch compressed terrain snapshot (planet, chunk, version)
+    R2-->>Client: Cached terrain baseline, fingerprint-checked
 
-    Note over Client,Server: Path 2 - Live Player Digging (Delta Ring <= 20 ops/sec)
-    Client->>Server: Reliable Sculpt RPC (chunk_key, brush, material_id)
-    Server->>Server: Validate & update Chaos collision (256 m bubble)
-    Server-->>Client: FGenesisVoxelEditRing broadcast (monotonic op_seq)
-    Server->>R2: Compact live edits into new snapshot (every 60s or 1,000 ops)
+    Note over Client,Server: Path 2 - Someone digging right now (small live updates)
+    Client->>Server: Reliable dig request (chunk, brush, material)
+    Server->>Server: Check it's legal, update physics nearby
+    Server-->>Client: Broadcast the dig to everyone watching that chunk
+    Server->>R2: Fold live edits into a fresh snapshot (every 60s or 1,000 edits)
 ```
 
-3. **Real-Time Planetary Environment (`GenesisRenderStyles`)**:
-   - **Per-Radius Sky & Clouds**: Scales `BottomRadius = radius_km`, multiplies Rayleigh/Mie scattering by `6360.0 / radius_km`, and shifts `r.VolumetricCloud.ViewRaySampleMaxCount` from `96` samples in orbit down to `48` below the clouds.
-   - **Custom Spherical Ocean (`M_GenesisSphericalOcean`)**: Replaces UE5's flat Water plugin with a true spherical shell at `radius_km + sea_level_m`, blending Gerstner waves, Beer-Lambert depth refraction, and shoreline foam within `1.5 km` into an analytical Fresnel horizon from space.
-   - **Zero-Network GPU PCG Scatter**: Grass, rocks, and street props spawn locally on the client GPU (`UPCGComponent`), seeded deterministically from `HashCombine(planet_seed, chunk_key)` and masked around `.vxdelta` caves and ENU road/building footprints - costing `0` server CPU and `0` network bandwidth.
-   - **Smooth Orbital Transition (`UGenesisAtmosphereBlender`)**: Smoothly ramps atmospheric post-processing between `entry_height_m` (e.g., `3,200 m`) and `cloud_top_m` (e.g., `1,100 m`), switching `cel_stylized` worlds to Lightweight GI inside the atmosphere so toon shading never flickers.
+3. **Sky, clouds, and ocean scale with the planet**:
+   - **Sky and clouds sized to the planet**: The atmosphere shell scales with the planet's radius, and cloud quality shifts from high detail in orbit to lighter detail under the clouds.
+   - **A truly round ocean**: Instead of Unreal's flat water, a spherical ocean shell wraps the whole planet, with waves, depth-based color, shoreline foam, and a clean horizon line visible from space.
+   - **Free scenery**: Grass, rocks, and street props are placed by the player's own GPU, using a seed tied to the terrain. The server pays nothing and sends nothing.
+   - **Smooth entry into the sky**: Effects fade in gradually between `entry_height_m` (about `3,200 m`) and the cloud tops (about `1,100 m`), so cartoon worlds switch lighting modes inside the atmosphere without flickering.
 
-4. **Budgeted Streaming Continuity (Zero Floor Fall-Throughs)**:
-   Background workers push Surface Nets meshes into a frustum-and-velocity priority queue.
-   `FGenesisMeshCommitScheduler` limits main-thread Render Hardware Interface (RHI) uploads to `<= 4` chunks or `<= 1.50 ms` per frame, whichever comes first.
-   Atmospheric drag clamps low-altitude dives below `1,500 m` Above Ground Level (AGL) to `<= 180 m/s`.
-   If slow disk I/O still falls behind, the quadtree holds parent-LOD collision and thickens cloud opacity until leaf collision finishes cooking, guaranteeing zero floor fall-throughs even on Minimum PCs.
+4. **Slow loading can never drop you through the floor**:
+   Meshes load in a priority queue that respects what you're looking at and how fast you're moving.
+   Uploads to the graphics card are capped at `4` chunks or `1.50 ms` per frame, whichever comes first.
+   Low-altitude dives are clamped to `180 m/s` so you can't outrun the loader.
+   If disk loading still falls behind, the system keeps the coarser collision active and thickens the clouds until fine detail arrives.
+   Either way, there is always ground under your feet.
 
 <details>
 <summary><strong>Reference Configs: <code>planet.toml</code>, UE 5.8 Iris <code>Target.cs</code>, <code>DefaultEngine.ini</code> &amp; <code>GenesisAtmosphereBlender.cpp</code></strong></summary>
@@ -372,60 +410,72 @@ void UGenesisAtmosphereBlender::UpdateViewTransition(
 
 ## 6. Space Flight, Orbits & Walkable Starships
 
-Moving around a rotating planet inside a flying spaceship usually causes terrible physics jitter in multiplayer games.
-Project Genesis solves this cleanly using 64-bit coordinates, deterministic orbits, and stationary interior proxy cells.
+Walking around inside a spaceship that's flying around a rotating planet usually causes horrible physics jitter in multiplayer games.
+Project Genesis fixes this with three clean ideas: coordinates that don't run out, orbits computed with real math, and ship cabins that are secretly stationary.
 
 ![Walkable Starship Interior Proxy Cell Diagram](docs/images/ship-interior-proxy.jpg)
 
-- **Native 64-Bit Large World Coordinates (LWC)**: Dedicated servers never call `SetWorldOriginLocation`.
-  Compressed star systems (`20-50 million km` across) fit comfortably inside UE5's `~88 million km` `WORLD_MAX` using IEEE-754 double `FVector` coordinates, while `FLargeWorldRenderPosition` automatically keeps shaders camera-relative.
-- **Deterministic Keplerian Rails**: Planets compute mean anomaly `M(t) = M0 + n * (t - t0)` and solve `E - e * sin(E) = M(t)` in `4` Newton-Raphson iterations (`<30 ns`, zero network sync).
-  Entering a planet's atmosphere converts velocity cleanly via `v_surface = v_inertial - (omega_planet x r)`, while characters smoothly align radial gravity `g = Normalize(P_planet - P_actor)` via `CMC::SetGravityDirection`.
-- **Walkable Moving Starships (`ShipInteriorGrid`)**: Each multi-crew ship spawns a stationary **Interior Proxy Cell** at a reserved world offset.
-  Crew members walk around the cabin under rock-solid deck gravity with zero network jitter, while the client composites the stars and rotating planets outside the cockpit windows using the ship's live orbital transform.
+- **Coordinates that never run out**: Dedicated servers never reset the world origin.
+  A whole compressed star system (`20-50 million km` across) fits inside Unreal's coordinate range using 64-bit floating point, and the renderer keeps the camera at the center so far-away objects still draw correctly.
+- **Orbits from real math, not network sync**: Each planet computes its own position with the same orbit equations NASA uses, from a shared clock.
+  Every client gets the same answer, so orbits cost zero network traffic.
+  Entering an atmosphere converts your velocity cleanly into the planet's spinning frame, and your body aligns with downward gravity automatically.
+- **Walkable moving starships (the secret room trick)**: Each multi-crew ship spawns a *stationary* interior room at a reserved far-away offset.
+  Crew walk around that room with rock-solid gravity and zero jitter.
+  The client then paints the stars and rotating planets outside the cockpit windows using the ship's live position in space.
+  Inside feels still, outside looks fast.
 
 ---
 
 ## 7. Hardened Luau Scripting Sandbox (`GenesisLuau`)
 
-Because planet creators and AI agents write gameplay scripts in Luau, every script runs inside a strict defensive cage so buggy or malicious code can never crash the server or corrupt memory.
+Because planet creators and AI agents write game logic in Luau, every script runs inside a strict locked box.
+A buggy or malicious script can never crash the server, read memory it shouldn't, or stall the physics.
 
 ```mermaid
 flowchart LR
-    Script["Untrusted Planet / Avatar Luau Script"] --> Cage["Sandbox Guardrails\n• 64 MB Planet / 1 MB Avatar Arena (GenesisLuauAlloc)\n• Cycles64() Deadline (500 us World / 50 us PlayerPhysics)\n• Frozen Globals (luaL_sandbox + luaL_sandboxthread)"]
-    Cage -->|"Passes 64-bit Opaque Handle\n{SlotIndex, Generation}"| Host["Host Closure Validation\n(Zero raw C++ pointers or UObject*)"]
-    Host -->|"Pushes validated struct"| Queue["Per-VM Deferred Host Command Queue\n(Applied strictly AFTER script tick ends)"]
-    Queue --> Physics["Chaos Physics & Server State\n+ 200 ms Local-Frame Hitscan Rewind"]
+    Script["Untrusted Planet / Avatar Luau Script"] --> Cage["Sandbox Guardrails\n• 64 MB memory for planet scripts, 1 MB for avatar scripts\n• Hard time limit per tick (500 us world / 50 us player physics)\n• Frozen globals - scripts can't rewrite the rulebook"]
+    Cage -->|"Passes safe ID\n{SlotIndex, Generation}"| Host["Handle Validation\n(Zero raw pointers reach scripts)"]
+    Host -->|"Pushes validated request"| Queue["Deferred Command Queue\n(Changes apply only AFTER the script's tick ends)"]
+    Queue --> Physics["Chaos Physics & Server State\n+ 200 ms hit rewind for fair shots"]
 ```
 
-- **Opaque Generational Handles Only**: Luau never touches raw C++ pointers or `UObject*`.
-  Every host call passes a 64-bit `FGenesisEntityHandle { uint32 SlotIndex; uint32 Generation; }` checked against the host table to eliminate use-after-free bugs when actors despawn.
-- **Deferred Command Queue**: Mutators (`world.spawnProp`, `economy.requestTransfer`, `vehicle.applyImpulse`) queue validated commands that execute only after all scripts finish ticking, blocking reentrant Chaos physics exploits.
-- **Bounded CBOR Hot-Reload & Fuzzing**: `onSave()` and `onRestore()` reject functions, userdata, and metatables while enforcing `max_depth <= 16`, `max_keys <= 4,096`, and `<= 256 KB` (`262,144` bytes).
-  Automated `libFuzzer` harnesses in `sim-core/fuzz/` continuously hammer the CBOR deserializer, YAML recipe parser, `.vxdelta` decoder, and every C++ Luau host binding.
+- **Scripts only ever hold safe ID tokens**: A script never touches a raw C++ pointer or Unreal object.
+  Every reference is a 64-bit ID checked against the live entity table, so a despawned object can't be used by mistake.
+- **Changes queue up, they don't fire instantly**: When a script asks to spawn something, move money, or shove a vehicle, the request is validated and placed in a queue.
+  The queue runs only after every script has finished its tick.
+  This blocks tricks where a script would poke physics while physics is mid-step.
+- **Saving and loading is bounded and fuzzed**: Hot-reload data rejects functions and hidden internals, with hard limits on depth (`16`), keys (`4,096`), and size (`256 KB`).
+  Automated fuzzing machines (`libFuzzer`) constantly attack every data parser: the binary save format, the recipe files, the terrain delta format, and every script binding.
 
 ---
 
 ## 8. AI World-Building with `genesis-mcp`
 
-When an AI assistant builds a 3D town on a curved sphere, guessing coordinates causes floating buildings, clipped cliffs, and crooked roads.
-`genesis-mcp` (Rust 1.88+, `rmcp 3.8.0`, `mlua 0.12`) eliminates guesswork by linking directly to `GenesisSimCore` over C FFI and running real geometry solvers.
+When an AI builds a 3D town on a curved sphere by guessing coordinates, you get floating buildings, buildings clipped into cliffs, and crooked roads.
+`genesis-mcp` removes the guessing.
+It plugs straight into the game's own terrain math and runs real geometry tools.
 
 ```mermaid
 flowchart LR
-    Prompt["Creator Prompt\nin Claude Code / Antigravity"] --> Survey["1. terrain_survey\n32x32 ENU grid over FastNoise2 + .vxdelta\n(min/mean/max height, slope histogram, ocean mask)"]
-    Survey --> Solve["2. district_layout_solve\nChaCha8 2D SAT OBB packing\n+ Slope-penalized A* roads\n+ Basement extrusion (zero floating buildings)"]
-    Solve --> Validate["3. validate_planet\nluau-analyze --strict\n+ 10M-step mlua simulation_spec\n+ VRAM/prefab/tick budget check"]
-    Validate -->|"SHA-256 identical across\nLinux, Windows & macOS"| Push["genesis validate && git push\nto Forgejo planet repo"]
+    Prompt["Creator Prompt\nin Claude Code / Antigravity"] --> Survey["1. terrain_survey\nMeasure the actual ground\n(32x32 grid: heights, slopes, water)"]
+    Survey --> Solve["2. district_layout_solve\nPlace buildings with no overlaps,\nroute roads around steep slopes,\nextrude basements so nothing floats"]
+    Solve --> Validate["3. validate_planet\nStrict script checks +\n10-million-step simulation +\nbudget checks against genesis.toml"]
+    Validate -->|"Identical output on\nLinux, Windows & macOS"| Push["genesis validate && git push\nto the planet's repo"]
 ```
 
-### The Three Real Spatial Solvers (Zero Stubs)
+### The Three Real Tools (Zero Stubs)
 
-1. **`terrain_survey`**: Evaluates the exact FastNoise2 graph plus local `terrain/edits/*.vxdelta` files across a `32x32` East-North-Up (ENU) grid, returning real elevation bounds, central-difference slope histograms, and ocean-mask overlap ratios.
-2. **`district_layout_solve`**: Packs buildings on the local ENU tangent plane using deterministic ChaCha8-seeded 2D Separating Axis Theorem (SAT) Oriented Bounding Box (OBB) collision checks (rejecting slopes steeper than `max_slope_deg` and underwater cells).
-   It routes roads with slope-penalized A* (`w = d * [1 + 8 * tan^2(theta)]`), calculates basement extrusion `Delta_z = max(z_anchor - z_terrain) + 0.5 m` across building corners so zero structures float, and writes stable entity IDs to `layout/districts.yaml`.
-3. **`validate_planet`**: Runs `luau-analyze --strict --defs=types/genesis.d.luau`, executes `tests/simulation_spec.luau` in `mlua` with a `10,000,000`-step limit and seeded Pseudo-Random Number Generator (PRNG), and verifies prefab, VRAM, and tick budgets against `genesis.toml`.
-   `cargo test -p genesis-mcp` enforces that `SHA256(district_layout_solve(seed=1337, fixture="coastal_town"))` produces byte-for-byte identical YAML on Linux, Windows, and macOS.
+1. **`terrain_survey`**: Asks the actual terrain engine (the same noise graph plus any local player edits) for real heights, real slope steepness, and real water coverage on a `32x32` grid around the build site.
+2. **`district_layout_solve`**: Places buildings on a flat map of the local ground with real collision math, seeded for reproducibility, rejecting spots that are too steep or underwater.
+   It routes roads around steep hills, and it sinks a basement under every building's corners so no structure ever floats.
+   The result is written to `layout/districts.yaml` with stable IDs.
+3. **`validate_planet`**: Runs strict static analysis on all Luau scripts, then executes the planet's own test spec in a real script engine with a `10,000,000`-step limit and a seeded random number generator, and checks prefab, VRAM, and tick budgets from `genesis.toml`.
+   Automated tests prove that the same layout request produces byte-for-byte identical output on Linux, Windows, and macOS.
+
+This is the "any game mode" foundation.
+Terrain, layouts, and validation are genre-neutral tools.
+Whether your planet becomes a battle royale arena, a race circuit, or a kart track, the AI measures the same ground with the same tools.
 
 ### Human + Bounded AI Agent Governance
 
@@ -441,10 +491,10 @@ flowchart LR
 
 ## 9. Self-Hosting (Stage A) & Zero-Trust Federation
 
-### 32 GB Stage A Bare-Metal Host Budget (`24.5 GB` Ceiling)
+### One Decent PC Runs a Whole Star System
 
-To prevent Linux Out-of-Memory (OOM) kills during live gameplay and background planet builds, container limits total `24.5 GB`, leaving `7.5 GB` reserved for the OS kernel, filesystem page cache, and Docker runtime.
-Operators run `deploy/stage-a/init-topology.sh` first so `lscpu` detects Simultaneous Multithreading (SMT) siblings portably across AMD Ryzen, EPYC, and Intel Xeon CPUs.
+To stop a full hard drive of background work from killing live gameplay, the containers on a `32 GB` host are capped at `24.5 GB` total, leaving `7.5 GB` for Linux itself.
+The operator runs one script first, which detects which CPU cores belong to which physical core, so the pinning works on AMD and Intel alike.
 
 ```mermaid
 flowchart TB
@@ -547,27 +597,59 @@ CREATE TABLE handoff_leases (
 
 </details>
 
-### Phase 7 Zero-Trust Jump Gate Federation
+### The Galactic Vault: One Character, Every Planet
 
-An Ed25519 key proves **who** a server is, never **whether** that server is honest.
-When independent self-hosted star systems link via Jump Gates in `Phase 7`, transfers follow a zero-trust lease protocol:
+Project Genesis aims for the Ready Player One model: you create one galactic character, once.
+Your identity, appearance, weapons, powers, and possessions live in the **Galactic Vault**, a signed player registry that every planet checks.
+Planet servers never mint items or money.
+Only the Vault signs a grant, so no rogue host can invent a god-sword or a wallet out of thin air.
+
+| Vault Record | What It Holds | Travels Where |
+| :--- | :--- | :--- |
+| **Identity** | One verified player ID for the whole universe | Every planet |
+| **Appearance** | Your character's look, budget-clamped per destination | Every planet |
+| **Inventory** | Weapons, items, and possessions as signed records | Every planet that allows them |
+| **Powers** | Abilities mapped to standard host verbs (dash, shield, projectile) | Every planet that supports those verbs |
+| **Progression** | Opt-in shared stats and reputation | Every planet (opt-in) |
+| **Currency** | Local planet money first, global later | Last stage of `Phase 7` |
+
+Each planet still owns its own rules.
+Its `genesis.toml` declares **capability flags**: which item categories are legal there.
+A kart world can switch off combat items entirely.
+A battle royale world can accept everything.
+So the rule is: **your character and possessions live everywhere, their power is decided where you stand.**
+
+One decision stays open for the Technical Director: who operates the Vault.
+One central operator is easier and matches the Ready Player One model, but it is a choke point.
+A federation of audited operators with quorum signing is more decentralized but heavier to build.
+The plan: start central for `v1.0`, and design the schemas so a federation can replace it later.
+
+### Planet-to-Planet Travel (Phase 7): Trust No Server, Trust the Vault
+
+A cryptographic key proves *who* a server is, never *whether* it's honest.
+So when independent self-hosted star systems link up with Jump Gates in `Phase 7`, the destination verifies the player's possessions against the Vault, not against the visiting server:
 
 ```mermaid
 sequenceDiagram
     participant Origin as Origin Cluster
+    participant Vault as Galactic Vault
     participant Dest as Destination Cluster
     participant HUD as Player Client HUD
 
-    Origin->>Origin: 1. Write PRE_JUMP safe orbital checkpoint
-    Origin->>Dest: 2. mTLS 1.3 + Ed25519 challenge (cluster_id, player_did, monotonic_nonce, issued_at_unix, ttl=30s)
-    Dest->>Dest: 3. Verify signature, nonce & TTL; clamp incoming ship/avatar cosmetics locally (ignore external wallets/items)
-    alt Destination reachable & TOFU key matches
-        Dest-->>Origin: ACKED -> CONFIRMED handoff_lease
-        Origin-->>HUD: Transfer crew & cosmetic recipe cleanly
-    else Timeout, unreachable host, or Ed25519 key mismatch
-        Origin-->>HUD: TOFU warning & clean rollback to PRE_JUMP orbital anchor (zero loss)
+    Origin->>Origin: 1. Save a safe orbital checkpoint before the jump
+    Origin->>Vault: 2. Request fresh signed grants for the jumping player
+    Vault-->>Dest: 2. Signed identity, appearance, inventory & power records
+    Dest->>Dest: 3. Verify signatures; apply local capability flags (allow, clamp, or ignore)
+    alt Destination reachable & signatures valid
+        Dest-->>Origin: Acknowledged -> Confirmed handoff
+        Origin-->>HUD: The crew member arrives as their galactic character
+    else Timeout, unreachable Vault, or bad signature
+        Origin-->>HUD: Warn the player & roll back to the safe orbital anchor (zero loss)
     end
 ```
+
+Destinations cache signed grants for a short time, so a Vault outage never freezes an inventory in the middle of a match.
+Scripts and game modes always stay home: a planet's game is its own, only players travel.
 
 ---
 
@@ -575,21 +657,21 @@ sequenceDiagram
 
 ### Mandatory Acceptance Benchmarks (`BM-01` to `BM-06`)
 
-Every performance claim must pass a 30-minute automated Gauntlet bot soak under simulated real-world lag (`tc netem delay 40ms 7.5ms distribution normal loss 0.5%` = `80 ms` RTT with `15 ms` jitter).
+Every performance claim must survive a 30-minute automated soak test with bot players and simulated real-world lag (`80 ms` round trip with `15 ms` jitter and `0.5%` packet loss).
 
 | ID | Benchmark | Reference Hardware | Defined Workload | Pass Criteria (`p50` / `p95` / `p99`) |
 | :--- | :--- | :--- | :--- | :--- |
-| **BM-01** | Surface Loop | Minimum PC: `6c/12t` CPU, RTX 2060S (`8 GB`), `16 GB` RAM, NVMe | `10 km` sphere, `150` instanced kit buildings, `pbr_lumen` (Lightweight GI) & `cel_stylized`, `8` networked players | Frame time `p50 <= 22 ms`, `p95 <= 33.3 ms` (`>= 30 FPS`), VRAM `<= 6.8 GB`, `0` physics fall-throughs. |
-| **BM-02** | City + Descent | Recommended PC: `8c` CPU, RTX 4070 (`12 GB`), `32 GB` RAM, NVMe | Orbit (`50 km`) to street landing at `180 m/s` max low-alt speed, Hardware-RT Lumen + MegaLights, `5,000` local Mass agents | Frame time `p50 <= 13 ms`, `p95 <= 16.6 ms` (`>= 60 FPS`), RMC upload `p99 <= 1.5 ms/frame`. |
-| **BM-03** | Tick Under CI | Stage A Host: `6c/12t` bare metal, `32 GB` RAM, cgroup-pinned | `16` active players + `64` promoted NPCs + `10` voxel edits/sec while `ci-signer` runs a concurrent smoke build | `30 Hz` server tick `p50 <= 14 ms`, `p99 <= 30.0 ms`, overrun ticks (`> 33.3 ms`) `< 0.5%`. |
-| **BM-04** | Voxel Sync | Stage A Host + `4` Clients (`1` late-joiner at `T+15m`) | `5,000` cumulative `.vxdelta` cave/crater edits across cube-face seams and poles + server restart | `100%` chunk CRC32 match across server and all `4` clients within `5s` of join or restart. |
-| **BM-05** | CLI & MCP | GitHub Standard Runner (`4 vCPU`, `16 GB` RAM) | Fixture planet: `50` OBB buildings, `12` road splines, `2,000` LOC strict Luau, `20` unit specs | `genesis validate` `p95 <= 50 ms`; `district_layout_solve` `p95 <= 250 ms`; `100%` SHA-256 fixture match. |
+| **BM-01** | Surface Loop | Minimum PC: `6c/12t` CPU, RTX 2060S (`8 GB`), `16 GB` RAM, NVMe | `10 km` sphere, `150` instanced kit buildings, both art styles, `8` networked players | Frame time `p50 <= 22 ms`, `p95 <= 33.3 ms` (`>= 30 FPS`), VRAM `<= 6.8 GB`, `0` physics fall-throughs. |
+| **BM-02** | City + Descent | Recommended PC: `8c` CPU, RTX 4070 (`12 GB`), `32 GB` RAM, NVMe | Orbit (`50 km`) to street landing at `180 m/s` max low-alt speed, full lighting, `5,000` local background agents | Frame time `p50 <= 13 ms`, `p95 <= 16.6 ms` (`>= 60 FPS`), terrain upload `p99 <= 1.5 ms/frame`. |
+| **BM-03** | Tick Under CI | Stage A Host: `6c/12t` bare metal, `32 GB` RAM, cgroup-pinned | `16` active players + `64` promoted NPCs + `10` voxel edits/sec while a concurrent build runs on the same machine | `30 Hz` server tick `p50 <= 14 ms`, `p99 <= 30.0 ms`, overrun ticks (`> 33.3 ms`) `< 0.5%`. |
+| **BM-04** | Voxel Sync | Stage A Host + `4` Clients (`1` late-joiner at `T+15m`) | `5,000` cumulative terrain edits across cube-face seams and poles + server restart | `100%` chunk checksum match across server and all `4` clients within `5s` of join or restart. |
+| **BM-05** | CLI & MCP | GitHub Standard Runner (`4 vCPU`, `16 GB` RAM) | Fixture planet: `50` buildings, `12` road splines, `2,000` lines of strict Luau, `20` unit specs | `genesis validate` `p95 <= 50 ms`; `district_layout_solve` `p95 <= 250 ms`; `100%` SHA-256 fixture match. |
 | **BM-06** | Handoff Faults | `1` Space Server + `1` Planet Shard + Fault Injector | `500` automated 4-crew ship entries with `5%` injected shard timeouts and `5%` mid-entry client disconnects | `0` duplicate/lost ships or inventories; `100%` orbital bounce on timeout; `>= 99%` nominal completion. |
 
-### Reordered Proof-Driven Roadmap (Phases 0-7)
+### The Roadmap (Phases 0-7)
 
-**Hard Gate Rule:** Never advance a phase just because code compiles.
-Advance only when the exit gate passes on a reproducible build with captured Unreal Insights, CSV, or test-fixture evidence committed to milestone release notes.
+**Hard Gate Rule:** Never advance a phase just because the code compiles.
+A phase advances only when its exit gate passes on a reproducible build, with real evidence (profiles, CSVs, or test fixtures) committed to the release notes.
 
 ```mermaid
 flowchart LR
@@ -604,14 +686,14 @@ flowchart LR
 
 | Phase | Milestone | Build Scope | Mandatory Exit Gate (Reproducible Evidence Required) |
 | :--- | :--- | :--- | :--- |
-| **Phase 0** | Technical Proof | Minimal UE 5.8 C++ project + `GenesisSimCore`, dedicated Linux server, `1` sphere (`FastNoise2` heightfield), radial `SetGravityDirection`, `1` player controller, `2` clients. | Two clients join over `netem` (`80 ms` RTT), walk completely around a `10 km` sphere including cube seams/poles, and log baseline FPS, tick time, RAM, and bandwidth. |
-| **Phase 1** | Reproducible Foundation | Hybrid `genesis` monorepo (~25 MB), `schemas/`, `cargo xtask codegen`, `GreyboxKit`, `pack-local-server-oci.sh`, Tier-1 GitHub CI. | Clean machine clones repo, runs codegen + tests, wraps local server container, and connects client with zero undocumented steps (server images stay private). |
-| **Phase 2** | Editable Voxel Planet | `32^3` Naive Surface Nets caves/overhangs on RMC Core, dithered LODs, async Chaos collision, out-of-band `.vxdelta` R2 snapshots + live delta ring. | Passes **BM-04** (`5,000` seam/pole edits survive restart and match CRC32 on late-joiner) and meets **BM-01** terrain frame budget. |
-| **Phase 3** | **`v0.1` Release: Single-Host Editable Planet** | `genesis-cli`, real `genesis-mcp` ENU SAT/A* solvers, hardened `GenesisLuau` VM cage + `libFuzzer`, CBOR hot-reload. | Passes **BM-05**: Claude Code / Antigravity authors a collision-free district + Luau game mode from prompt, passes strict validation, and reproduces identical SHA-256 output. |
-| **Phase 4** | Orbit, Ships & Interiors | `64`-bit Keplerian rails, `6`-DoF patched-conics flight, rotating surface frame conversion, Mach-dive drag envelope, stationary `ShipInteriorGrid` proxy cell. | `4` networked clients walk inside a moving starship cabin, launch from surface to orbit, land on an orbiting moon, and record bounded position-reconciliation error. |
-| **Phase 5** | Multi-Style Visual Polish | `GenesisRenderStyles` (`pbr_lumen` + `cel_stylized` Substrate Toon/Stencil), per-radius `SkyAtmosphere`/clouds, spherical ocean, GPU PCG scatter, orbital impostors. | Passes **BM-01** and **BM-02** across both photorealistic and cel-shaded planets in one continuous flight session with upload `p99 <= 1.5 ms`. |
-| **Phase 6** | **`v0.5` Release: Self-Hosting** | Stage A `docker-compose.yml` (`24.5 GB` cap + `init-topology.sh`), Postgres double-entry ledger, Forgejo + isolated `ci-signer`, R2 WAL backup/restore, runbooks. | Passes **BM-03**; external operator deploys a private star system from scratch, pushes a signed planet update, and passes a `<30 min` R2 restore drill. |
-| **Phase 7** | **`v1.0` Release: Federation** | Dynamic Planet Shards (`handoff_leases`), Jump Gate registry, mTLS/Ed25519 `nonce + TTL` handshake, cosmetic-only ship/avatar clamp, TOFU key-pin HUD warnings. | Passes **BM-06** plus adversarial red-team suite (rogue host item/currency injection blocked, replay blocked, mid-jump host kill recovers cleanly to origin anchor). |
+| **Phase 0** | Technical Proof | Minimal UE 5.8 C++ project + `GenesisSimCore`, dedicated Linux server, `1` sphere (noise heightfield), radial gravity, `1` player controller, `2` clients. | Two clients join over simulated lag (`80 ms` RTT), walk completely around a `10 km` sphere including cube seams and poles, and log baseline FPS, tick time, RAM, and bandwidth. |
+| **Phase 1** | Reproducible Foundation | Hybrid `genesis` monorepo (~25 MB), `schemas/`, `cargo xtask codegen`, `GreyboxKit`, `pack-local-server-oci.sh`, Tier-1 GitHub CI. | A clean machine clones the repo, runs codegen + tests, builds the local server container, and connects a client with zero undocumented steps (server images stay private). |
+| **Phase 2** | Editable Voxel Planet | Surface Nets caves/overhangs on RMC Core, blended detail levels, async physics collision, out-of-band terrain snapshots + live dig ring. | Passes **BM-04** (`5,000` seam/pole edits survive a restart and match checksums for a late joiner) and meets the **BM-01** terrain frame budget. |
+| **Phase 3** | **`v0.1` Release: Single-Host Editable Planet** | `genesis-cli`, real `genesis-mcp` measuring/layout/validation tools, hardened `GenesisLuau` script cage + fuzzing, hot-reload. | Passes **BM-05**: Claude Code / Antigravity authors a collision-free district + a Luau game mode from a prompt, passes strict validation, and reproduces identical output. |
+| **Phase 4** | Orbit, Ships & Interiors | 64-bit orbital rails, full 6-direction flight, spinning-planet frame conversion, dive drag limits, stationary ship interior rooms. | `4` networked clients walk inside a moving starship cabin, launch from the surface to orbit, land on an orbiting moon, and record bounded position error. |
+| **Phase 5** | Multi-Style Visual Polish | `GenesisRenderStyles` (realistic + cartoon), planet-scaled sky and clouds, spherical ocean, GPU scenery, orbital impostors. | Passes **BM-01** and **BM-02** across both a photorealistic and a cartoon planet in one continuous flight session, with upload `p99 <= 1.5 ms`. |
+| **Phase 6** | **`v0.5` Release: Self-Hosting** | Stage A `docker-compose.yml` (`24.5 GB` cap + core detection script), Postgres money ledger, Forgejo + isolated build signer, backup/restore drill, runbooks. | Passes **BM-03**; an outside operator deploys a private star system from scratch, pushes a signed planet update, and completes a restore drill in under `30 min`. |
+| **Phase 7** | **`v1.0` Release: Federation** | Dynamic planet shards (handoff leases), Jump Gate registry, encrypted + fresh-nonce handshakes, Galactic Vault signed grants staged as identity -> appearance -> inventory -> powers, per-planet capability flags, first-contact key warnings. | Passes **BM-06** plus an adversarial red-team suite (rogue host minting blocked by Vault signatures, replay and stale-grant attacks blocked, a Vault outage degrades to cached grants, a host dying mid-jump recovers cleanly to the origin anchor). |
 
 ---
 
