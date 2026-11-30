@@ -7,8 +7,7 @@ Right now this repo holds design documents only, no engine code yet.
 
 ## Where truth lives
 
-- `Project Genesis Open-Source Master Engineering Blueprint v6.2` (PDF) is the frozen source specification. Never edit it.
-- `README.md` is the living plain-English version of the blueprint, including amendments. Keep it in sync with every decision.
+- `README.md` is the canonical plain-English specification, including all amendments. Keep it in sync with every decision. The old frozen blueprint PDF was removed from the working tree at the Technical Director's direction; it stays recoverable in git history.
 - This `AGENTS.md` is the shared progress memory for every agent and human collaborator. Update it whenever state changes.
 
 ## The vision in one paragraph
@@ -57,6 +56,7 @@ Note: work touching the Galactic Vault, item or currency economies, cross-server
 
 ## Progress log (append-only, newest first)
 
+- 2026-11-30: Removed the frozen blueprint PDF from the working tree; the README is now the single canonical specification. The former v6.3 pending items (Vault in `schemas/host_api.toml`, capability flags in `genesis.toml`, staged Phase 7 rollout, Vault outage resilience) now stand as design work to fold into schemas and code when Phase 1 starts.
 - 2026-11-30: GitHub org `the-genesis-foundation` created and repo transferred from `fpresta0607/project-genesis`. Canonical URL is now `github.com/the-genesis-foundation/project-genesis`; local remote updated. README section 3 states the org as current, not planned. The originally planned name `genesis-universe` was unavailable (taken 2022 by an unrelated genuniverse.io project).
 - 2026-11-30: Corrected stale repo references: README now states the current repo (`github.com/fpresta0607/project-genesis`) with `genesis-universe` as the planned future org. SECURITY.md federation boundary updated to match the Galactic Vault amendment (Vault-signed grants, capability flags) instead of the old cosmetics-only rule.
 - 2026-11-30: Galactic Vault amendment written into README (section 1 vision, Golden Rule 5, section 9 Vault design + Jump Gate diagram, Phase 7 exit gate). Blueprint PDF intentionally untouched.

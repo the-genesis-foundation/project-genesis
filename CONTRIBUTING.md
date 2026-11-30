@@ -1,7 +1,7 @@
 # Contributing to Project Genesis
 
 Thank you for helping build Project Genesis.
-This repository follows the licensing, sign-off, and verification boundaries defined in the Master Engineering Blueprint v6.2.
+This repository follows the licensing, sign-off, and verification boundaries defined in the README, which is the canonical specification.
 
 ## Developer Certificate of Origin (DCO 1.1)
 

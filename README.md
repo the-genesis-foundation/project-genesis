@@ -14,7 +14,7 @@
 
 ![Project Genesis Space-to-Street Universe](docs/images/hero-universe.jpg)
 
-*Open-Source Master Engineering Blueprint v6.2 (29 November 2026) - retold in plain English.*
+*Engineering Specification v6.2 (29 November 2026). This README is the canonical specification.*
 
 [60-Second Overview](#1-what-is-project-genesis-in-60-seconds) · [Locked Rules](#2-the-7-golden-rules-no-surprises) · [Repos & Tracks](#3-how-the-code--licensing-are-organized) · [Planetary Rendering](#5-how-planets-look--stream-orbit-to-street) · [Ships & Physics](#6-space-flight-orbits--walkable-starships) · [AI World Builder](#8-ai-world-building-with-genesis-mcp) · [Self-Hosting](#9-self-hosting-stage-a--zero-trust-federation) · [Roadmap](#10-the-8-phase-proof-driven-roadmap--benchmarks)
 
@@ -698,5 +698,5 @@ flowchart LR
 ---
 
 <div align="center">
-<sub>Source specification: <a href="Project%20Genesis%20Open-Source%20Master%20Engineering%20Blueprint%20v6.2">Project Genesis Open-Source Master Engineering Blueprint v6.2</a> (29 November 2026)</sub>
+<sub>Engineering Specification v6.2 (29 November 2026), updated with the Galactic Vault amendment. This README is the canonical specification.</sub>
 </div>
