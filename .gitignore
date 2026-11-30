@@ -1,0 +1,56 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+.zed/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+.env.cpuset
+*.pem
+*.key
+
+# Unreal Engine 5.8
+engine-game/Binaries/
+engine-game/Build/
+engine-game/DerivedDataCache/
+engine-game/Intermediate/
+engine-game/Saved/
+engine-game/.vs/
+engine-game/*.sln
+engine-game/*.VC.db
+engine-game/Plugins/*/Binaries/
+engine-game/Plugins/*/Intermediate/
+engine-game/Content/BaseLibrary/
+
+# C++ / CMake / Fuzzing
+build/
+cmake-build-*/
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dll
+*.dylib
+*.exe
+*.pdb
+crash-*
+leak-*
+timeout-*
+
+# Rust
+target/
+Cargo.lock
+
+# Node / Python
+node_modules/
+.venv/
+__pycache__/
+*.pyc
