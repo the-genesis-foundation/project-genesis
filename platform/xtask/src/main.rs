@@ -494,18 +494,23 @@ fn generate_cpp_enums(schema: &Schema) -> String {
 // Target 3: Luau
 // ---------------------------------------------------------------------------
 
+fn luau_scalar(scalar: Scalar) -> &'static str {
+    match scalar {
+        Scalar::Bool => "boolean",
+        Scalar::String => "string",
+        Scalar::F32 | Scalar::F64 | Scalar::I32 | Scalar::I64 | Scalar::U32 | Scalar::U64 => {
+            "number"
+        }
+    }
+}
+
 fn luau_field_type(schema: &Schema, field: &FieldType) -> String {
     match field {
-        FieldType::Scalar(Scalar::Bool) => "boolean".to_string(),
-        FieldType::Scalar(Scalar::String) => "string".to_string(),
-        FieldType::Scalar(_) => "number".to_string(),
-        FieldType::Named(name) => {
-            if schema.aliases.contains_key(name) {
-                "number".to_string()
-            } else {
-                name.clone()
-            }
-        }
+        FieldType::Scalar(scalar) => luau_scalar(*scalar).to_string(),
+        FieldType::Named(name) => match schema.aliases.get(name) {
+            Some(alias) => luau_scalar(alias.base).to_string(),
+            None => name.clone(),
+        },
         FieldType::Optional(inner) => format!("{}?", luau_field_type(schema, inner)),
     }
 }
@@ -534,7 +539,11 @@ fn generate_luau(schema: &Schema) -> Result<String, String> {
     }
     for (name, alias) in &schema.aliases {
         out.push_str(&format!("-- {}\n", alias.doc));
-        out.push_str(&format!("export type {} = number\n\n", name));
+        out.push_str(&format!(
+            "export type {} = {}\n\n",
+            name,
+            luau_scalar(alias.base)
+        ));
     }
     for name in ordered_structs(schema)? {
         let struct_type = &schema.types[&name];
@@ -556,16 +565,7 @@ fn generate_luau(schema: &Schema) -> Result<String, String> {
         out.push_str(&format!("    -- {}\n", verb.doc));
         let returns = match &verb.returns {
             FieldType::Named(name) if name == "()" => "()".to_string(),
-            FieldType::Scalar(Scalar::Bool) => "boolean".to_string(),
-            FieldType::Scalar(_) => "number".to_string(),
-            FieldType::Named(name) => {
-                if schema.aliases.contains_key(name) {
-                    "number".to_string()
-                } else {
-                    name.clone()
-                }
-            }
-            FieldType::Optional(inner) => format!("{}?", luau_field_type(schema, inner)),
+            other => luau_field_type(schema, other),
         };
         out.push_str(&format!(
             "    {}: (self: GenesisHost{}) -> {},\n",
