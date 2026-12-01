@@ -78,24 +78,23 @@ int main() {
         const genesis_sim::host::Vec3 clean_vec = genesis_sim::sanitize_vec3(hostile_vec);
         CHECK(std::isfinite(clean_vec.x) && std::isfinite(clean_vec.y) && std::isfinite(clean_vec.z));
 
-        // Cube-sphere points from arbitrary face/parameter combinations must
-        // stay finite and unit-length.
+        // Cube-sphere points from arbitrary face/parameter combinations, behind
+        // the sanitizer as the contract requires, must stay finite and
+        // unit-length.
         const auto face = static_cast<genesis_sim::CubeFace>(next_random(state) % 6);
         const double u = bits_to_double(next_random(state));
         const double v = bits_to_double(next_random(state));
-        const genesis_sim::host::Vec3 point = genesis_sim::cube_sphere_point(face, u, v);
-        if (std::isfinite(point.x) && std::isfinite(point.y) && std::isfinite(point.z)) {
-            const double length_squared =
-                point.x * point.x + point.y * point.y + point.z * point.z;
-            CHECK_NEAR(length_squared, 1.0, 1e-6);
-        }
+        const genesis_sim::host::Vec3 point = genesis_sim::cube_sphere_point(
+            face, genesis_sim::sanitize_finite(u), genesis_sim::sanitize_finite(v));
+        CHECK(std::isfinite(point.x) && std::isfinite(point.y) && std::isfinite(point.z));
+        const double length_squared = point.x * point.x + point.y * point.y + point.z * point.z;
+        CHECK_NEAR(length_squared, 1.0, 1e-6);
 
         // SDFs evaluated behind the sanitizer stay finite (the documented
         // contract: sanitize hostile inputs, then evaluate).
-        const genesis_sim::host::Vec3 clean_point = genesis_sim::sanitize_vec3(hostile_vec);
         const double distance = genesis_sim::sdf_smooth_blend(
-            genesis_sim::sdf_sphere(clean_point, genesis_sim::host::Vec3{1.0, 2.0, 3.0}, 4.0),
-            genesis_sim::sdf_box(clean_point, genesis_sim::host::Vec3{2.0, 3.0, 4.0}),
+            genesis_sim::sdf_sphere(clean_vec, genesis_sim::host::Vec3{1.0, 2.0, 3.0}, 4.0),
+            genesis_sim::sdf_box(clean_vec, genesis_sim::host::Vec3{2.0, 3.0, 4.0}),
             1.0);
         CHECK(std::isfinite(distance));
 
