@@ -1,0 +1,12 @@
+[package]
+name = "genesis-types"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Auto-generated host API types for Project Genesis, from schemas/host_api.toml"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1"

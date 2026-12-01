@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/the-genesis-foundation/project-genesis/schemas/recipe_format.json",
+  "title": "Genesis Recipe Format",
+  "description": "ENU district and landmark layout recipes plus the signed bundle manifest, per README sections 3 and 8. v0 stub: districts and landmarks are validated structurally; the full deterministic recipe compiler arrives with the Phase 3 toolchain.",
+  "type": "object",
+  "required": ["schema_version", "planet"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "planet": {
+      "type": "string",
+      "description": "Planet slug this recipe targets, matching PlanetSpec.slug."
+    },
+    "districts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "origin_enu"],
+        "properties": {
+          "name": { "type": "string" },
+          "origin_enu": {
+            "type": "object",
+            "description": "East-north-up anchor in metres relative to the geodetic anchor point.",
+            "required": ["east_m", "north_m", "up_m"],
+            "properties": {
+              "east_m": { "type": "number" },
+              "north_m": { "type": "number" },
+              "up_m": { "type": "number" }
+            }
+          },
+          "buildings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["prefab", "position_enu"],
+              "properties": {
+                "prefab": { "type": "string" },
+                "position_enu": {
+                  "type": "object",
+                  "required": ["east_m", "north_m", "up_m"],
+                  "properties": {
+                    "east_m": { "type": "number" },
+                    "north_m": { "type": "number" },
+                    "up_m": { "type": "number" }
+                  }
+                },
+                "rotation_deg": { "type": "number" },
+                "basement_depth_m": { "type": "number", "minimum": 0 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "landmarks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "position_enu"],
+        "properties": {
+          "name": { "type": "string" },
+          "position_enu": {
+            "type": "object",
+            "required": ["east_m", "north_m", "up_m"],
+            "properties": {
+              "east_m": { "type": "number" },
+              "north_m": { "type": "number" },
+              "up_m": { "type": "number" }
+            }
+          }
+        }
+      }
+    },
+    "bundle_manifest": {
+      "type": "object",
+      "description": "Signed bundle manifest; the compiler fills content hashes.",
+      "properties": {
+        "content_sha256": { "type": "string" },
+        "signature": { "type": "string" }
+      }
+    }
+  }
+}

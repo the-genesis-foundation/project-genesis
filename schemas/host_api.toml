@@ -1,0 +1,124 @@
+# host_api.toml - single source of truth for the host-facing API surface.
+#
+# One command regenerates every binding:
+#   cargo xtask codegen   (run from platform/)
+#
+# Targets:
+#   platform/crates/genesis-types/src/generated.rs   Rust structs + enums
+#   sim-core/include/genesis_sim/generated/host_types.h   C++20 structs
+#   planet-template/types/genesis.d.luau   Luau type definitions + verb signatures
+#
+# Conventions:
+#   [types.Name]      table where every key except `doc` is a field name and
+#                     every value is a type string ("f64", "Vec3", "AtmosphereSpec?")
+#   [enums.Name]      table where every key except `doc` is a variant name and
+#                     every value is its documentation string
+#   [aliases.Name]    `base` scalar alias ("u64", ...) with a `doc`
+#   [verbs.Name]      host verb exposed to Luau: `args` table + `returns` type
+#                     ("()" means no return). Verb bodies live in the engine;
+#                     Rust and C++ verb bindings arrive with the FFI layer.
+#
+# Scalar set: f32 f64 i32 i64 u32 u64 bool string
+
+schema_version = 1
+
+# ---------------------------------------------------------------------------
+# Math primitives
+# ---------------------------------------------------------------------------
+
+[types.Vec3]
+doc = "Double-precision 3D vector in 64-bit floating-origin world coordinates (metres)."
+x = "f64"
+y = "f64"
+z = "f64"
+
+[types.Quat]
+doc = "Double-precision rotation quaternion (x, y, z, w), unit length."
+x = "f64"
+y = "f64"
+z = "f64"
+w = "f64"
+
+[types.Transform]
+doc = "Rigid placement of an entity in world space."
+position = "Vec3"
+rotation = "Quat"
+scale = "f64"
+
+[aliases.EntityId]
+doc = "Stable 64-bit identifier of a live simulated entity. Never a raw pointer."
+base = "u64"
+
+# ---------------------------------------------------------------------------
+# Planet & world specification
+# ---------------------------------------------------------------------------
+
+[enums.RenderProfile]
+doc = "Per-planet art style, from README section 5."
+pbr_lumen = "Physically based materials with ray-traced lighting (realistic worlds)."
+cel_stylized = "Toon shading with custom ramps and ink outlines (comic worlds)."
+
+[types.AtmosphereSpec]
+doc = "Programmable atmosphere shell, from planet.toml [atmosphere]."
+entry_height_m = "f64"
+cloud_bottom_m = "f64"
+cloud_top_m = "f64"
+max_low_alt_speed_mps = "f64"
+
+[types.PlanetSpec]
+doc = "Full specification of one playable planet, from planet.toml [planet] plus [atmosphere]."
+slug = "string"
+seed = "u64"
+radius_km = "f64"
+gravity_g = "f64"
+sea_level_m = "f64"
+render_profile = "RenderProfile"
+atmosphere = "AtmosphereSpec?"
+
+# ---------------------------------------------------------------------------
+# Atomic body primitives
+# ---------------------------------------------------------------------------
+
+[enums.PrimitiveShape]
+doc = "Collision and render shape of an atomic body."
+sphere = "Analytic sphere; cheapest collider."
+box = "Oriented box."
+capsule = "Capsule; characters and limbs."
+convex_hull_sdf = "Convex hull evaluated from a signed distance field."
+voxel_volume = "Diggable voxel region with dynamic collision rebuilds."
+
+[types.BodySpec]
+doc = "Atomic physical body: one entry of the Matter & Geometry primitive domain."
+name = "string"
+shape = "PrimitiveShape"
+transform = "Transform"
+mass_kg = "f64"
+density_kg_m3 = "f64?"
+friction = "f64?"
+restitution = "f64?"
+
+# ---------------------------------------------------------------------------
+# Host verbs exposed to Luau (capability-gated at the call site)
+# ---------------------------------------------------------------------------
+
+[verbs.spawn_body]
+doc = "Spawns an atomic body from a spec and returns its stable entity id."
+args.spec = "BodySpec"
+returns = "EntityId"
+
+[verbs.despawn]
+doc = "Removes an entity and all capabilities wired to it. Returns false if the id is already gone."
+args.entity = "EntityId"
+returns = "bool"
+
+[verbs.apply_force]
+doc = "Applies a world-space force in newtons to an entity for the current tick."
+args.entity = "EntityId"
+args.force = "Vec3"
+returns = "()"
+
+[verbs.set_transform]
+doc = "Teleports an entity to a rigid transform. Server-authoritative; queued until the tick ends."
+args.entity = "EntityId"
+args.transform = "Transform"
+returns = "()"
