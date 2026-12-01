@@ -6,6 +6,7 @@
 
 #include "genesis_sim/cube_sphere.h"
 #include "genesis_sim/sanitize.h"
+#include "genesis_sim/sdf.h"
 
 #include <cmath>
 #include <cstdint>
@@ -62,6 +63,15 @@ int main() {
                 point.x * point.x + point.y * point.y + point.z * point.z;
             CHECK_NEAR(length_squared, 1.0, 1e-6);
         }
+
+        // SDFs evaluated behind the sanitizer stay finite (the documented
+        // contract: sanitize hostile inputs, then evaluate).
+        const genesis_sim::host::Vec3 clean_point = genesis_sim::sanitize_vec3(hostile_vec);
+        const double distance = genesis_sim::sdf_smooth_blend(
+            genesis_sim::sdf_sphere(clean_point, genesis_sim::host::Vec3{1.0, 2.0, 3.0}, 4.0),
+            genesis_sim::sdf_box(clean_point, genesis_sim::host::Vec3{2.0, 3.0, 4.0}),
+            1.0);
+        CHECK(std::isfinite(distance));
     }
 
     std::printf("fuzz_smoke: %llu hostile inputs, no violations\n",
