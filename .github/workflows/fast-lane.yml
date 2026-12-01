@@ -19,7 +19,11 @@ jobs:
         run: cargo xtask codegen
         working-directory: platform
       - name: Fail on drift between schemas and generated files
-        run: git diff --exit-code
+        # Intent-to-add makes a generated file that is missing from git show
+        # up in the diff; plain `git diff` ignores untracked files.
+        run: |
+          git add --intent-to-add --all
+          git diff --exit-code
 
   rust:
     name: rust lint and tests
