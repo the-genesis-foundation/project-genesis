@@ -90,6 +90,18 @@ fn parse_field_type(raw: &str) -> Result<FieldType, String> {
     })
 }
 
+/// An enum variant key is its wire name in every target. C++ and Luau use the
+/// key as written, while Rust's serde rebuilds it from the PascalCase
+/// identifier, which only round-trips for lowercase words that each start
+/// with a letter (`mesh_2d` would come back as `mesh2d`).
+fn is_wire_safe_variant(name: &str) -> bool {
+    name.split('_').all(|word| {
+        let mut chars = word.chars();
+        matches!(chars.next(), Some(first) if first.is_ascii_lowercase())
+            && chars.all(|character| character.is_ascii_lowercase() || character.is_ascii_digit())
+    })
+}
+
 fn scalar_name(name: &str) -> Result<Scalar, String> {
     match parse_field_type(name)? {
         FieldType::Scalar(scalar) => Ok(scalar),
@@ -149,6 +161,12 @@ fn parse_schema(raw: &str) -> Result<Schema, String> {
             let variant_doc = doc_value
                 .as_str()
                 .ok_or_else(|| format!("enums.{name}.{variant} must be a doc string"))?;
+            if !is_wire_safe_variant(variant) {
+                return Err(format!(
+                    "enums.{name}.{variant} must be lowercase snake_case words that each \
+                     start with a letter, so Rust, C++ and Luau share one wire name"
+                ));
+            }
             variants.push((variant.clone(), variant_doc.to_string()));
         }
         schema
@@ -494,18 +512,23 @@ fn generate_cpp_enums(schema: &Schema) -> String {
 // Target 3: Luau
 // ---------------------------------------------------------------------------
 
+fn luau_scalar(scalar: Scalar) -> &'static str {
+    match scalar {
+        Scalar::Bool => "boolean",
+        Scalar::String => "string",
+        Scalar::F32 | Scalar::F64 | Scalar::I32 | Scalar::I64 | Scalar::U32 | Scalar::U64 => {
+            "number"
+        }
+    }
+}
+
 fn luau_field_type(schema: &Schema, field: &FieldType) -> String {
     match field {
-        FieldType::Scalar(Scalar::Bool) => "boolean".to_string(),
-        FieldType::Scalar(Scalar::String) => "string".to_string(),
-        FieldType::Scalar(_) => "number".to_string(),
-        FieldType::Named(name) => {
-            if schema.aliases.contains_key(name) {
-                "number".to_string()
-            } else {
-                name.clone()
-            }
-        }
+        FieldType::Scalar(scalar) => luau_scalar(*scalar).to_string(),
+        FieldType::Named(name) => match schema.aliases.get(name) {
+            Some(alias) => luau_scalar(alias.base).to_string(),
+            None => name.clone(),
+        },
         FieldType::Optional(inner) => format!("{}?", luau_field_type(schema, inner)),
     }
 }
@@ -534,7 +557,11 @@ fn generate_luau(schema: &Schema) -> Result<String, String> {
     }
     for (name, alias) in &schema.aliases {
         out.push_str(&format!("-- {}\n", alias.doc));
-        out.push_str(&format!("export type {} = number\n\n", name));
+        out.push_str(&format!(
+            "export type {} = {}\n\n",
+            name,
+            luau_scalar(alias.base)
+        ));
     }
     for name in ordered_structs(schema)? {
         let struct_type = &schema.types[&name];
@@ -556,16 +583,7 @@ fn generate_luau(schema: &Schema) -> Result<String, String> {
         out.push_str(&format!("    -- {}\n", verb.doc));
         let returns = match &verb.returns {
             FieldType::Named(name) if name == "()" => "()".to_string(),
-            FieldType::Scalar(Scalar::Bool) => "boolean".to_string(),
-            FieldType::Scalar(_) => "number".to_string(),
-            FieldType::Named(name) => {
-                if schema.aliases.contains_key(name) {
-                    "number".to_string()
-                } else {
-                    name.clone()
-                }
-            }
-            FieldType::Optional(inner) => format!("{}?", luau_field_type(schema, inner)),
+            other => luau_field_type(schema, other),
         };
         out.push_str(&format!(
             "    {}: (self: GenesisHost{}) -> {},\n",
@@ -807,6 +825,24 @@ mod tests {
     }
 
     #[test]
+    fn enum_variants_must_round_trip_as_wire_names() {
+        // The Rust serde name is rebuilt from the PascalCase identifier, so
+        // only lowercase words that each start with a letter come back as the
+        // same string C++ to_string and the Luau literal use.
+        for variant in ["mesh_2d", "HDR", "foo__bar", "_lead"] {
+            let error = parse_schema(&format!(
+                "schema_version = 1\n[enums.Mode]\ndoc = \"d\"\n{variant} = \"v\"\n"
+            ))
+            .expect_err("a variant whose wire name drifts must be rejected");
+            assert!(error.contains(&format!("enums.Mode.{variant}")), "{error}");
+        }
+        parse_schema(
+            "schema_version = 1\n[enums.Mode]\ndoc = \"d\"\nlod0 = \"v\"\npbr_lumen = \"v\"\n",
+        )
+        .expect("wire-safe variants parse");
+    }
+
+    #[test]
     fn verbs_require_explicit_returns() {
         let error = parse_schema(
             r#"
@@ -879,6 +915,34 @@ mod tests {
     }
 
     #[test]
+    fn luau_emitter_maps_string_and_bool_scalars_everywhere() {
+        // Aliases keep their base scalar's Luau type wherever they appear, and
+        // a verb returning a string returns a Luau string.
+        let schema = schema_from(
+            r#"
+            schema_version = 1
+            [aliases.AssetId]
+            doc = "asset id"
+            base = "string"
+            [aliases.Flag]
+            doc = "flag"
+            base = "bool"
+            [verbs.asset_name]
+            doc = "name of an asset"
+            args.asset = "AssetId"
+            args.verbose = "Flag"
+            returns = "string"
+            "#,
+        );
+        let luau = generate_luau(&schema).expect("generation succeeds");
+        assert!(luau.contains("export type AssetId = string"));
+        assert!(luau.contains("export type Flag = boolean"));
+        assert!(luau.contains(
+            "asset_name: (self: GenesisHost, asset: string, verbose: boolean) -> string,"
+        ));
+    }
+
+    #[test]
     fn aliases_reject_unknown_base_scalars() {
         assert!(
             parse_schema("schema_version = 1\n[aliases.Bad]\ndoc = \"d\"\nbase = \"f96\"\n")
@@ -924,6 +988,48 @@ mod tests {
         let position_of = |name: &str| ordered.iter().position(|entry| entry == name).unwrap();
         assert!(position_of("Vec3") < position_of("Transform"));
         assert!(position_of("Quat") < position_of("Transform"));
+    }
+
+    #[test]
+    fn emitters_keep_schema_declaration_order() {
+        // Declared deliberately out of alphabetical order: struct layout, enum
+        // discriminants and positional verb arguments must follow the schema,
+        // so `Quat{x, y, z, w}` and appended variants mean what they say.
+        let schema = schema_from(
+            r#"
+            schema_version = 1
+            [types.Quat]
+            doc = "rotation (x, y, z, w)"
+            x = "f64"
+            y = "f64"
+            z = "f64"
+            w = "f64"
+            [enums.PrimitiveShape]
+            doc = "shape"
+            sphere = "analytic sphere"
+            box = "oriented box"
+            [verbs.raycast]
+            doc = "cast a ray"
+            args.origin = "Quat"
+            args.direction = "Quat"
+            returns = "()"
+            "#,
+        );
+        let cpp = generate_cpp(&schema).expect("generation succeeds");
+        assert!(cpp.contains(
+            "struct Quat {\n    double x;\n    double y;\n    double z;\n    double w;\n};"
+        ));
+        assert!(
+            cpp.contains("enum class PrimitiveShape : std::uint8_t {\n    Sphere,\n    Box,\n};")
+        );
+        let rust = generate_rust(&schema).expect("generation succeeds");
+        assert!(
+            rust.contains("    pub x: f64,\n    pub y: f64,\n    pub z: f64,\n    pub w: f64,\n")
+        );
+        assert!(rust.contains("    Sphere,\n    /// oriented box\n    Box,\n"));
+        let luau = generate_luau(&schema).expect("generation succeeds");
+        assert!(luau.contains("export type PrimitiveShape = \"sphere\" | \"box\""));
+        assert!(luau.contains("raycast: (self: GenesisHost, origin: Quat, direction: Quat) -> (),"));
     }
 
     #[test]

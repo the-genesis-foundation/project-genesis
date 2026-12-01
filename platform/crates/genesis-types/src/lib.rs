@@ -55,9 +55,13 @@ mod tests {
 
     #[test]
     fn unknown_render_profile_is_rejected() {
-        let json = r#"{ "render_profile": "watercolor" }"#;
-        let parsed: Result<RenderProfile, _> = serde_json::from_str(json);
-        assert!(parsed.is_err(), "only schema-declared variants must parse");
+        // A bare JSON string is the enum's wire form; an object would fail
+        // for the wrong reason even with a valid variant inside it.
+        let known: RenderProfile =
+            serde_json::from_str(r#""pbr_lumen""#).expect("declared variant parses");
+        assert_eq!(known, RenderProfile::PbrLumen);
+        let unknown: Result<RenderProfile, _> = serde_json::from_str(r#""watercolor""#);
+        assert!(unknown.is_err(), "only schema-declared variants must parse");
     }
 
     #[test]

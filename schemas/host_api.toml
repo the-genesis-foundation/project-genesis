@@ -6,7 +6,12 @@
 # Targets:
 #   platform/crates/genesis-types/src/generated.rs   Rust structs + enums
 #   sim-core/include/genesis_sim/generated/host_types.h   C++20 structs
+#   sim-core/src/generated/host_enums.cpp   C++ enum to_string helpers
 #   planet-template/types/genesis.d.luau   Luau type definitions + verb signatures
+#
+# Declaration order is part of the contract: struct field layout, enum
+# discriminants and positional verb arguments follow it in every target, so
+# append new fields and variants at the end of their table.
 #
 # Conventions:
 #   [types.Name]      table where every key except `doc` is a field name and

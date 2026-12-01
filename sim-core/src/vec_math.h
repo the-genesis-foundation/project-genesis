@@ -31,4 +31,12 @@ namespace genesis_sim::detail {
     return length;
 }
 
+// Clamps a result that overflowed past the double range back to the nearest
+// finite value, the same rule sanitize_finite applies to infinities. Callers
+// pass sums and differences of finite doubles, which can overflow to +/-inf
+// but never produce NaN.
+[[nodiscard]] inline double saturate(double value) {
+    return std::clamp(value, -std::numeric_limits<double>::max(), std::numeric_limits<double>::max());
+}
+
 }  // namespace genesis_sim::detail
