@@ -34,7 +34,7 @@ Gate rule: never advance a phase just because code compiles (README section 10).
 
 ## Local dev environment (Windows host)
 
-- **Epic Games access status (2026-12-01):** the Epic account's GitHub connection shows as linked, but `EpicGames/UnrealEngine` still returns 404 for the local token, so the GitHub org invitation has not been accepted yet (check the github.com/EpicGames banner or the invitation email). Until then, no UE 5.8 fork and no `engine-game/` work.
+- **Epic Games access (granted 2026-12-01):** the org now holds the engine fork `the-genesis-foundation/UnrealEngine5.8`, forked from `EpicGames/UnrealEngine` and pinned to the `5.8` release branch (5.8.4 at fork time; the branch stays 5.8-series while upstream `release` will eventually drift to 5.9). The WSL2 local clone is under way at `~/UnrealEngine5.8` (single-branch, ~40-60 GB, see the vhdx caveat below). Next: verify the clone, install the Linux build prerequisites, and stand up the Phase 0 UE skeleton.
 - The Linux server target for Phase 0 runs in **WSL2 Ubuntu on the dev machine** (32 GB RAM, i7-240H). The Phase 0 exit gate is functional, not a performance claim, so WSL2 evidence is valid for it.
 - **Caveat (standing):** UE 5.8 source + build needs roughly 50-70 GB and WSL2's ext4 vhdx grows aggressively and never shrinks by itself. Before the first engine build, either move the WSL distro to roomier storage (`wsl --export` / `--import`) or verify 80+ GB free on the host drive, and compact the vhdx afterwards (`Optimize-VHD` or `diskpart compact`) if it balloons.
 - Bare metal (rented 6c/12t box) is deferred until Phase 6 / BM-03, where the spec itself pins benchmarks to cgroup-pinned bare metal.
