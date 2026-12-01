@@ -25,6 +25,12 @@ if(GENESIS_SIM_BUILD_TESTS)
     foreach(test_name test_cube_sphere test_sanitize test_sdf fuzz_smoke)
         add_executable(${test_name} tests/${test_name}.cpp)
         target_link_libraries(${test_name} PRIVATE genesis_sim)
+        # A test function that is defined but never called fails the build
+        # instead of silently passing. MSVC has no equivalent diagnostic for
+        # anonymous-namespace functions; the CI compiler enforces it.
+        if(NOT MSVC)
+            target_compile_options(${test_name} PRIVATE -Werror=unused-function)
+        endif()
         add_test(NAME ${test_name} COMMAND ${test_name})
     endforeach()
 endif()
