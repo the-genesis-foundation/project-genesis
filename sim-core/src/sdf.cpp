@@ -47,7 +47,9 @@ double sdf_smooth_blend(double a, double b, double blend_width) {
     // computes the difference, so clamped-h times an extreme (a-b) cannot
     // produce 0 * inf = NaN.
     const double blended = b * (1.0 - h) + a * h;
-    return detail::saturate(blended + blend_width * h * (1.0 - h));
+    // Subtracting the bump pulls the surface outward along the seam (a
+    // fillet); adding it would carve a groove instead.
+    return detail::saturate(blended - blend_width * h * (1.0 - h));
 }
 
 }  // namespace genesis_sim
