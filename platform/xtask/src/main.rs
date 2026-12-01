@@ -879,6 +879,34 @@ mod tests {
     }
 
     #[test]
+    fn luau_emitter_maps_string_and_bool_scalars_everywhere() {
+        // Aliases keep their base scalar's Luau type wherever they appear, and
+        // a verb returning a string returns a Luau string.
+        let schema = schema_from(
+            r#"
+            schema_version = 1
+            [aliases.AssetId]
+            doc = "asset id"
+            base = "string"
+            [aliases.Flag]
+            doc = "flag"
+            base = "bool"
+            [verbs.asset_name]
+            doc = "name of an asset"
+            args.asset = "AssetId"
+            args.verbose = "Flag"
+            returns = "string"
+            "#,
+        );
+        let luau = generate_luau(&schema).expect("generation succeeds");
+        assert!(luau.contains("export type AssetId = string"));
+        assert!(luau.contains("export type Flag = boolean"));
+        assert!(luau.contains(
+            "asset_name: (self: GenesisHost, asset: string, verbose: boolean) -> string,"
+        ));
+    }
+
+    #[test]
     fn aliases_reject_unknown_base_scalars() {
         assert!(
             parse_schema("schema_version = 1\n[aliases.Bad]\ndoc = \"d\"\nbase = \"f96\"\n")
