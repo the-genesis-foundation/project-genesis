@@ -39,6 +39,19 @@ jobs:
         run: cargo test --workspace
         working-directory: platform
 
+  coverage:
+    name: rust line coverage report
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
+      - name: Coverage summary
+        run: cargo llvm-cov --workspace --summary-only
+        working-directory: platform
+
   cpp:
     name: sim-core native tests and fuzz smoke
     runs-on: ubuntu-latest
