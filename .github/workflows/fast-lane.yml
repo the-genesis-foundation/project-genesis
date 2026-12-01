@@ -50,8 +50,10 @@ jobs:
           tool: cargo-llvm-cov
       - name: Coverage summary
         # Generated bindings are excluded: their contract is the codegen drift
-        # check, not hand-written test coverage.
-        run: cargo llvm-cov --workspace --summary-only --ignore-filename-regex generated
+        # check, not hand-written test coverage. The threshold is a ratchet:
+        # it may only move up as real engine code lands (currently 70%, first
+        # honest reading 73.17% after emitter and error-path tests).
+        run: cargo llvm-cov --workspace --summary-only --ignore-filename-regex generated --fail-under-lines 70
         working-directory: platform
 
   cpp:

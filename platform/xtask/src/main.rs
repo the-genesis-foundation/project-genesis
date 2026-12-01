@@ -852,6 +852,42 @@ mod tests {
     }
 
     #[test]
+    fn luau_emitter_handles_optional_args_and_enum_returns() {
+        let schema = schema_from(
+            r#"
+            schema_version = 1
+            [enums.RenderProfile]
+            doc = "art style"
+            pbr_lumen = "realistic"
+            [types.AtmosphereSpec]
+            doc = "atmosphere"
+            entry_height_m = "f64"
+            [aliases.EntityId]
+            doc = "entity id"
+            base = "u64"
+            [verbs.set_atmosphere]
+            doc = "set atmosphere"
+            args.entity = "EntityId?"
+            args.atmosphere = "AtmosphereSpec?"
+            returns = "RenderProfile"
+            "#,
+        );
+        let luau = generate_luau(&schema).expect("generation succeeds");
+        assert!(luau.contains("entity: number?"));
+        assert!(luau.contains("atmosphere: AtmosphereSpec?"));
+        assert!(luau.contains("-> RenderProfile,"));
+    }
+
+    #[test]
+    fn aliases_reject_unknown_base_scalars() {
+        assert!(
+            parse_schema("schema_version = 1\n[aliases.Bad]\ndoc = \"d\"\nbase = \"f96\"\n")
+                .expect_err("alias base must be a known scalar")
+                .contains("expected a scalar")
+        );
+    }
+
+    #[test]
     fn unknown_type_references_are_rejected() {
         let error = parse_schema(
             r#"
