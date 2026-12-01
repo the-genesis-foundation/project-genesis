@@ -2,39 +2,39 @@
 -- Do not edit by hand; changes belong in the schema.
 
 -- Collision and render shape of an atomic body.
-export type PrimitiveShape = "box" | "capsule" | "convex_hull_sdf" | "sphere" | "voxel_volume"
+export type PrimitiveShape = "sphere" | "box" | "capsule" | "convex_hull_sdf" | "voxel_volume"
 
 -- Per-planet art style, from README section 5.
-export type RenderProfile = "cel_stylized" | "pbr_lumen"
+export type RenderProfile = "pbr_lumen" | "cel_stylized"
 
 -- Stable 64-bit identifier of a live simulated entity. Never a raw pointer.
 export type EntityId = number
 
 -- Programmable atmosphere shell, from planet.toml [atmosphere].
 export type AtmosphereSpec = {
+    entry_height_m: number,
     cloud_bottom_m: number,
     cloud_top_m: number,
-    entry_height_m: number,
     max_low_alt_speed_mps: number,
 }
 
 -- Full specification of one playable planet, from planet.toml [planet] plus [atmosphere].
 export type PlanetSpec = {
-    atmosphere: AtmosphereSpec?,
-    gravity_g: number,
-    radius_km: number,
-    render_profile: RenderProfile,
-    sea_level_m: number,
-    seed: number,
     slug: string,
+    seed: number,
+    radius_km: number,
+    gravity_g: number,
+    sea_level_m: number,
+    render_profile: RenderProfile,
+    atmosphere: AtmosphereSpec?,
 }
 
 -- Double-precision rotation quaternion (x, y, z, w), unit length.
 export type Quat = {
-    w: number,
     x: number,
     y: number,
     z: number,
+    w: number,
 }
 
 -- Double-precision 3D vector in 64-bit floating-origin world coordinates (metres).
@@ -53,13 +53,13 @@ export type Transform = {
 
 -- Atomic physical body: one entry of the Matter & Geometry primitive domain.
 export type BodySpec = {
-    density_kg_m3: number?,
-    friction: number?,
-    mass_kg: number,
     name: string,
-    restitution: number?,
     shape: PrimitiveShape,
     transform: Transform,
+    mass_kg: number,
+    density_kg_m3: number?,
+    friction: number?,
+    restitution: number?,
 }
 
 -- Host verbs. Capability-gated at the call site: a script only sees

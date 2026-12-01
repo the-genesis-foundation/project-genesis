@@ -927,6 +927,48 @@ mod tests {
     }
 
     #[test]
+    fn emitters_keep_schema_declaration_order() {
+        // Declared deliberately out of alphabetical order: struct layout, enum
+        // discriminants and positional verb arguments must follow the schema,
+        // so `Quat{x, y, z, w}` and appended variants mean what they say.
+        let schema = schema_from(
+            r#"
+            schema_version = 1
+            [types.Quat]
+            doc = "rotation (x, y, z, w)"
+            x = "f64"
+            y = "f64"
+            z = "f64"
+            w = "f64"
+            [enums.PrimitiveShape]
+            doc = "shape"
+            sphere = "analytic sphere"
+            box = "oriented box"
+            [verbs.raycast]
+            doc = "cast a ray"
+            args.origin = "Quat"
+            args.direction = "Quat"
+            returns = "()"
+            "#,
+        );
+        let cpp = generate_cpp(&schema).expect("generation succeeds");
+        assert!(cpp.contains(
+            "struct Quat {\n    double x;\n    double y;\n    double z;\n    double w;\n};"
+        ));
+        assert!(
+            cpp.contains("enum class PrimitiveShape : std::uint8_t {\n    Sphere,\n    Box,\n};")
+        );
+        let rust = generate_rust(&schema).expect("generation succeeds");
+        assert!(
+            rust.contains("    pub x: f64,\n    pub y: f64,\n    pub z: f64,\n    pub w: f64,\n")
+        );
+        assert!(rust.contains("    Sphere,\n    /// oriented box\n    Box,\n"));
+        let luau = generate_luau(&schema).expect("generation succeeds");
+        assert!(luau.contains("export type PrimitiveShape = \"sphere\" | \"box\""));
+        assert!(luau.contains("raycast: (self: GenesisHost, origin: Quat, direction: Quat) -> (),"));
+    }
+
+    #[test]
     fn recursive_types_are_rejected() {
         let schema = schema_from(
             r#"
