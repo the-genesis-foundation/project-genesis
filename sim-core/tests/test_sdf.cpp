@@ -57,14 +57,19 @@ void test_csg_combinators() {
 void test_smooth_blend_bounds() {
     // With zero blend width the smooth minimum is the plain minimum.
     CHECK_NEAR(genesis_sim::sdf_smooth_blend(-1.0, 5.0, 0.0), -1.0, 1e-15);
-    // Equal inputs stay exact: a + k/4.
-    CHECK_NEAR(genesis_sim::sdf_smooth_blend(1.0, 1.0, 2.0), 1.5, 1e-15);
-    // The blend never dips below the true minimum of the two surfaces
-    // (a smooth minimum is always an upper bound of the plain minimum).
+    // Equal inputs stay exact: a - k/4, the deepest point of the fillet.
+    CHECK_NEAR(genesis_sim::sdf_smooth_blend(1.0, 1.0, 2.0), 0.5, 1e-15);
+    // A point just outside both shapes where they meet lands inside the
+    // blend: the fillet adds material along the seam instead of carving it.
+    CHECK(genesis_sim::sdf_smooth_blend(0.1, 0.1, 1.0) < 0.0);
+    // A smooth minimum never exceeds the plain minimum, and never undercuts
+    // it by more than a quarter of the blend width.
     for (int step = -6; step <= 6; ++step) {
         const double a = step / 2.0;
         const double b = 3.0 - a;
-        CHECK(genesis_sim::sdf_smooth_blend(a, b, 1.5) >= std::min(a, b) - 1e-12);
+        const double blended = genesis_sim::sdf_smooth_blend(a, b, 1.5);
+        CHECK(blended <= std::min(a, b) + 1e-12);
+        CHECK(blended >= std::min(a, b) - 1.5 / 4.0 - 1e-12);
     }
 }
 
@@ -82,6 +87,21 @@ void test_extreme_inputs_stay_finite() {
     // (h clamps to 0) without ever touching 0 * inf.
     CHECK(genesis_sim::sdf_smooth_blend(max_double, -max_double, 1.0) == -max_double);
     CHECK(genesis_sim::sdf_smooth_blend(max_double, max_double, 1.0) == max_double);
+
+    // Every parameter is sanitized-but-huge, not only the point: the plane's
+    // dot product, a negative radius and a wide blend all exceed the double
+    // range and must saturate instead of returning inf.
+    const double inverse_sqrt2 = 1.0 / std::sqrt(2.0);
+    CHECK(genesis_sim::sdf_plane({max_double, max_double, 0.0}, {inverse_sqrt2, inverse_sqrt2, 0.0}, 0.0) ==
+          max_double);
+    CHECK(genesis_sim::sdf_plane({0.0, max_double, 0.0}, {0.0, 1.0, 0.0}, -max_double) == max_double);
+    CHECK(genesis_sim::sdf_plane({0.0, -max_double, 0.0}, {0.0, 1.0, 0.0}, max_double) == -max_double);
+    CHECK(genesis_sim::sdf_sphere({max_double, 0.0, 0.0}, origin, -max_double) == max_double);
+    CHECK(genesis_sim::sdf_smooth_blend(-max_double, -max_double, max_double) == -max_double);
+
+    // A saturated distance composes: blending it never yields NaN.
+    const double far_plane = genesis_sim::sdf_plane({0.0, max_double, 0.0}, {0.0, 1.0, 0.0}, -max_double);
+    CHECK(genesis_sim::sdf_smooth_blend(far_plane, 1.0, 1.0) == 1.0);
 }
 
 void test_determinism() {
@@ -100,6 +120,7 @@ int main() {
     test_plane_distance();
     test_csg_combinators();
     test_smooth_blend_bounds();
+    test_extreme_inputs_stay_finite();
     test_determinism();
     std::printf("test_sdf: all checks passed\n");
     return 0;
