@@ -807,6 +807,24 @@ mod tests {
     }
 
     #[test]
+    fn enum_variants_must_round_trip_as_wire_names() {
+        // The Rust serde name is rebuilt from the PascalCase identifier, so
+        // only lowercase words that each start with a letter come back as the
+        // same string C++ to_string and the Luau literal use.
+        for variant in ["mesh_2d", "HDR", "foo__bar", "_lead"] {
+            let error = parse_schema(&format!(
+                "schema_version = 1\n[enums.Mode]\ndoc = \"d\"\n{variant} = \"v\"\n"
+            ))
+            .expect_err("a variant whose wire name drifts must be rejected");
+            assert!(error.contains(&format!("enums.Mode.{variant}")), "{error}");
+        }
+        parse_schema(
+            "schema_version = 1\n[enums.Mode]\ndoc = \"d\"\nlod0 = \"v\"\npbr_lumen = \"v\"\n",
+        )
+        .expect("wire-safe variants parse");
+    }
+
+    #[test]
     fn verbs_require_explicit_returns() {
         let error = parse_schema(
             r#"
