@@ -1,0 +1,5 @@
+# Makes `cargo xtask <args>` work anywhere inside platform/, running the
+# workspace's own automation crate (docs/ARCHITECTURE_AND_PLAN.md, section 2,
+# workstream 4). This is the standard xtask alias pattern.
+[alias]
+xtask = "run -p xtask --"
