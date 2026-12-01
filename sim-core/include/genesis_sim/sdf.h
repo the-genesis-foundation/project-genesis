@@ -13,7 +13,9 @@ namespace genesis_sim {
 //
 // Determinism contract (README section 8): every function is branch-stable for
 // finite inputs and free of floating-point contraction; callers sanitize
-// hostile inputs with sanitize_vec3 first.
+// hostile inputs with sanitize_vec3 first. For finite inputs every result is
+// finite: a distance beyond the double range saturates at +/-DBL_MAX, so any
+// composition of these functions stays finite too.
 
 // Distance to the surface of a sphere at `center` with the given radius.
 [[nodiscard]] double sdf_sphere(host::Vec3 point, host::Vec3 center, double radius);

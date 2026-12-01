@@ -8,9 +8,8 @@
 namespace genesis_sim {
 
 double sdf_sphere(host::Vec3 point, host::Vec3 center, double radius) {
-    return detail::safe_length(
-               point.x - center.x, point.y - center.y, point.z - center.z) -
-           radius;
+    return detail::saturate(
+        detail::safe_length(point.x - center.x, point.y - center.y, point.z - center.z) - radius);
 }
 
 double sdf_box(host::Vec3 point, host::Vec3 half_extents) {
@@ -23,7 +22,8 @@ double sdf_box(host::Vec3 point, host::Vec3 half_extents) {
 }
 
 double sdf_plane(host::Vec3 point, host::Vec3 unit_normal, double offset) {
-    return point.x * unit_normal.x + point.y * unit_normal.y + point.z * unit_normal.z - offset;
+    return detail::saturate(
+        point.x * unit_normal.x + point.y * unit_normal.y + point.z * unit_normal.z - offset);
 }
 
 double sdf_union(double a, double b) {
@@ -47,7 +47,7 @@ double sdf_smooth_blend(double a, double b, double blend_width) {
     // computes the difference, so clamped-h times an extreme (a-b) cannot
     // produce 0 * inf = NaN.
     const double blended = b * (1.0 - h) + a * h;
-    return blended + blend_width * h * (1.0 - h);
+    return detail::saturate(blended + blend_width * h * (1.0 - h));
 }
 
 }  // namespace genesis_sim
