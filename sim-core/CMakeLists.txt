@@ -27,4 +27,15 @@ if(GENESIS_SIM_BUILD_TESTS)
         target_link_libraries(${test_name} PRIVATE genesis_sim)
         add_test(NAME ${test_name} COMMAND ${test_name})
     endforeach()
+
+    # The inline sanitizers compile under the includer's floating-point model;
+    # this test includes them under fast math to prove they do not depend on it.
+    add_executable(test_sanitize_fast_math tests/test_sanitize_fast_math.cpp)
+    target_link_libraries(test_sanitize_fast_math PRIVATE genesis_sim)
+    if(MSVC)
+        target_compile_options(test_sanitize_fast_math PRIVATE /fp:fast)
+    else()
+        target_compile_options(test_sanitize_fast_math PRIVATE -ffast-math)
+    endif()
+    add_test(NAME test_sanitize_fast_math COMMAND test_sanitize_fast_math)
 endif()
