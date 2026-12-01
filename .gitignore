@@ -45,9 +45,11 @@ crash-*
 leak-*
 timeout-*
 
-# Rust
-target/
-Cargo.lock
+# Rust (the platform workspace is a shipped binary workspace, so its
+# lockfile is committed for reproducible builds; the ignore keeps stray
+# roots elsewhere from leaking in)
+platform/target/
+!platform/Cargo.lock
 
 # Node / Python
 node_modules/
