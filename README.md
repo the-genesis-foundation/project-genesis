@@ -173,6 +173,7 @@ flowchart LR
 **Why this feels great to work in:**
 - **2-second clone**: Cloning `genesis` downloads about 25 MB of text, and the game still boots right away using a tiny procedural placeholder kit.
 - **No legal traps**: Standard open-source licenses conflict with the Unreal Engine agreement, so every Rust crate, schema, and deployment file uses dual **MIT OR Apache-2.0**, C++ code uses **MIT**, starter templates use **CC0-1.0**, and art uses **CC-BY-4.0** with automated license checks.
+  Art made by a generator or an AI model uses **CC0-1.0** with a provenance record, because such output may carry no copyright to attribute.
 - **Light sign-off**: Contributors sign off with `git commit -s` instead of heavy legal paperwork.
 
 ### One File Defines the Types Everywhere
@@ -482,6 +483,13 @@ Whether your planet becomes a battle royale arena, a race circuit, or a kart tra
 The toolchain adds `world.set_terrain_palette`, `asset.catalog_query`, `asset.validate`, `avatar.compose_appearance`, `world.set_population`, `system.create`, `system.ephemeris` and `galaxy.query`, and extends `terrain_survey` with material IDs and `primitive.compose` with materials and SDF trees.
 Each obeys the same rule as the three tools above: deterministic SHA-256 fixtures, zero hardcoded outputs, and a `genesis-cli --json` twin.
 
+### Art Tools (Section 12)
+
+The toolchain adds `asset.generate_procedural`, `asset.generate_model`, `asset.import`, `asset.make_game_ready` and `asset.submit_for_review`, and extends `asset.validate` with provenance and generator checks.
+Each obeys the same rule as the tools above: deterministic fixtures, zero hardcoded outputs, and a `genesis-cli --json` twin.
+Where an output cannot be byte-identical (a Blender script or an AI model), the fixture pins mesh statistics within a tolerance or the provenance record instead of the mesh.
+`genesis-mcp` never holds an API key and never calls a paid service.
+
 ### Human + Bounded AI Agent Governance
 
 | Role | Owns | Hard Guardrail (Must Not Own Alone) |
@@ -777,7 +785,7 @@ These land inside the phase gates of section 10; they do not replace them.
 | **2. Planet & World-Gen Engine** | SDF/noise evaluator, 64-bit floating origin, vector gravity, atmosphere/fluid volumes. | Phase 2 (terrain) and Phase 4 (orbital rails). |
 | **3. Atomic Primitive ECS & Pooled Luau** | Data-oriented ECS of bodies, joints, sensors, buses, VFX; pooled coroutines, capabilities, circuit breakers, fixed-tick netcode. | Phases 2-4 in `GenesisSimCore`; hardens the Phase 3 script cage. |
 | **4. Universal `genesis-mcp` & `genesis-cli`** | Dual-transport MCP + JSON CLI parity: `schema.inspect`, `world.*`, `primitive.*`, `sim.*`, plus agent bootstrap files. | Phase 3 `v0.1` toolchain (extends the section 8 tool set). |
-| **5. World Content Pipeline** | Prefab and wearable manifests, terrain palettes, avatar base, archetypes, `system.toml`, plus the `asset.*`, `avatar.*`, `system.*` and `galaxy.*` tools. | Phases 2-7 as section 12 lists; no phase moves. |
+| **5. World Content Pipeline** | Prefab and wearable manifests, terrain palettes, avatar base, archetypes, `system.toml`, the generator register, plus the `asset.*`, `avatar.*`, `system.*` and `galaxy.*` tools. | Phases 2-7 as section 12 lists; no phase moves. |
 
 </div>
 
@@ -786,7 +794,7 @@ These land inside the phase gates of section 10; they do not replace them.
 ## 12. World Content: Terrain, Objects, Wearables, People & Space
 
 Every planet is built from the same kinds of content, and each kind has one format, one licence rule and one budget.
-People make the base art; AI agents choose, place, compose and parametrize it through `genesis-mcp`.
+People and AI agents make the base art, and a person approves every kit entry; agents choose, place, compose and parametrize it through `genesis-mcp`.
 
 ### One Asset, Two Art Styles
 
@@ -798,13 +806,33 @@ Planets may carry their own art files from `Phase 6`, and until then planet art 
 
 | Content | Format | Who Makes It | Budget | Lands In |
 | :--- | :--- | :--- | :--- | :--- |
-| **Terrain materials** | `[terrain]` palette in `planet.toml` (at most `16` materials) + biome rules | People make texture sets; agents choose palettes and rules | Palette size + texture budget in `genesis.toml` | `Phase 2`, cel looks in `Phase 5` |
-| **Buildings & props** | `schemas/prefab_manifest.json`; every kit prefab has a `GreyboxKit` twin | People make the kit; agents place it; creators compose their own from SDF solids | Prefab and VRAM budgets in `genesis.toml` | `Phase 2` greybox, `Phase 3` solver, `Phase 5` full kit |
+| **Terrain materials** | `[terrain]` palette in `planet.toml` (at most `16` materials) + biome rules | People and generators make texture sets; agents choose palettes and rules | Palette size + texture budget in `genesis.toml` | `Phase 2`, cel looks in `Phase 5` |
+| **Buildings & props** | `schemas/prefab_manifest.json`; every kit prefab has a `GreyboxKit` twin | People and generators make the kit; agents place it; creators compose their own from SDF solids | Prefab and VRAM budgets in `genesis.toml` | `Phase 2` greybox, `Phase 3` solver, `Phase 5` full kit |
 | **Wearables** | Prefab manifest + slot, skeleton, tier `S`/`M`/`L`, fallback | Curated catalog first | Destination appearance tier; over-tier items fall back | `Phase 3` local, `Phase 7` Vault-signed |
 | **Avatars** | One open skeleton, parametric body, base animation set | People make the base; players set parameters | Avatar tier per destination | `Phase 3` |
 | **Crowds & creatures** | Archetype table: body range + wearables + optional Luau | Agents compose from the catalog | Agent counts in `genesis.toml` (`128` synced NPCs) | `Phase 3` tool, `Phase 5` scale |
 | **Star systems** | `system.toml`: star + bodies with Kepler elements + gates | Operators, through agents | Inside the `20-50 million km` range | `Phase 4`, sky in `Phase 5` |
 | **Galaxy** | Star systems with 3D positions in the Jump Gate registry | Operators claim a slot | One registry entry per system | `Phase 7` |
+
+### How Art Is Made: Code First, Open Models Second
+
+Kit art comes from three sources, in this order: generators written as code, `CC0-1.0` libraries, and open AI models.
+Generators run in GenesisSimCore (SDF, noise, shape grammars, wave function collapse, L-systems) or as Blender Python scripts run headless on a pinned Blender version, so a generated asset is a recipe plus a seed that anyone can re-run.
+`genesis-assets/generators.toml` lists every generator and model the tools may use, with its code licence, weights licence, restrictions and source link.
+Only models whose code and weights are MIT, Apache-2.0, BSD or CC0 may be listed; source-available, non-commercial, research-only and territory-limited models are refused.
+A creator may also bring a model made with their own API key through `asset.import`, but only from a provider listed in the register whose terms give the creator full ownership worldwide. (bring your own key)
+Every new asset lands in `genesis-assets/staging/`, is made game-ready (remeshing, UVs, LODs, KTX2 textures, glTF validation), and enters the kit only when a person approves its review pull request.
+Generated art carries `CC0-1.0` and a provenance record: generator or provider, version, licences, seed and input hash.
+
+| Art Kind | Made By | Lands In |
+| :--- | :--- | :--- |
+| **Terrain materials** | Material graphs and noise in code, CC0 scans | `Phase 2` |
+| **Buildings & props** | Shape-grammar and WFC kits in code; open image-to-3D models for props | `Phase 2` greybox, `Phase 5` full kit |
+| **Imported models (bring your own key)** | A creator's own provider, if it grants full ownership; reviewed like every asset | `Phase 3` |
+| **Bodies, rigs & animation** | Open parametric body with CC0 assets, open auto-rigging, CC0 animation sets, engine motion matching | `Phase 3` |
+| **Clothing** | Sewing-pattern programs, draped and skinned to the shared skeleton | `Phase 3` local, `Phase 7` Vault-signed |
+| **Creatures** | SDF bodies on joints; open image-to-3D plus auto-rigging | `Phase 3` |
+| **Sky & space** | Seeded starfield and blackbody light in code | `Phase 5` |
 
 ### Wearables Travel as Hashes, Not Meshes
 
@@ -821,5 +849,5 @@ The sky is a deterministic starfield from the galaxy seed, with real neighbourin
 Players cross a system by flight (`Phase 4`) and the galaxy through Jump Gates (`Phase 7`), choosing destinations on a galaxy map read from the registry.
 
 <div align="center">
-<sub>Engineering Specification v6.2 (29 November 2026), updated with the Galactic Vault amendment, the unrestricted-creation architecture amendment, and the world content amendment (Technical Director decision of 1 December 2026, including planet art files from Phase 6 and wearable submissions at Phase 7). This README is the canonical specification.</sub>
+<sub>Engineering Specification v6.2 (29 November 2026), updated with the Galactic Vault amendment, the unrestricted-creation architecture amendment, and the world content amendment (Technical Director decision of 1 December 2026, including planet art files from Phase 6 and wearable submissions at Phase 7), plus the art amendment (Technical Director decision of 1 December 2026). This README is the canonical specification.</sub>
 </div>
