@@ -715,6 +715,79 @@ mod tests {
     }
 
     #[test]
+    fn rust_emitter_matches_the_schema() {
+        let schema = schema_from(
+            r#"
+            schema_version = 1
+            [types.AtmosphereSpec]
+            doc = "an atmosphere"
+            entry_height_m = "f64"
+            [types.PlanetSpec]
+            doc = "a planet"
+            slug = "string"
+            atmosphere = "AtmosphereSpec?"
+            "#,
+        );
+        let rust = generate_rust(&schema).expect("generation succeeds");
+        assert!(rust.contains("pub struct PlanetSpec"));
+        assert!(rust.contains("pub slug: String,"));
+        // Optional fields deserialize with a default and stay absent in JSON.
+        assert!(rust.contains("#[serde(default, skip_serializing_if = \"Option::is_none\")]"));
+        assert!(rust.contains("pub atmosphere: Option<AtmosphereSpec>,"));
+    }
+
+    #[test]
+    fn luau_emitter_declares_types_and_verbs() {
+        let schema = schema_from(
+            r#"
+            schema_version = 1
+            [types.Vec3]
+            doc = "vector"
+            x = "f64"
+            [aliases.EntityId]
+            doc = "entity id"
+            base = "u64"
+            [verbs.apply_force]
+            doc = "push"
+            args.entity = "EntityId"
+            args.force = "Vec3"
+            returns = "()"
+            "#,
+        );
+        let luau = generate_luau(&schema).expect("generation succeeds");
+        assert!(luau.contains("export type Vec3 = {"));
+        assert!(luau.contains("export type EntityId = number"));
+        assert!(
+            luau.contains("apply_force: (self: GenesisHost, entity: number, force: Vec3) -> (),")
+        );
+    }
+
+    #[test]
+    fn generation_is_deterministic() {
+        let schema = schema_from(
+            r#"
+            schema_version = 1
+            [enums.RenderProfile]
+            doc = "art style"
+            pbr_lumen = "realistic"
+            cel_stylized = "toon"
+            "#,
+        );
+        assert_eq!(
+            generate_rust(&schema).unwrap(),
+            generate_rust(&schema).unwrap()
+        );
+        assert_eq!(
+            generate_cpp(&schema).unwrap(),
+            generate_cpp(&schema).unwrap()
+        );
+        assert_eq!(
+            generate_luau(&schema).unwrap(),
+            generate_luau(&schema).unwrap()
+        );
+    }
+
+    #[test]
     fn unknown_type_references_are_rejected() {
         let error = parse_schema(
             r#"
