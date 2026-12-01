@@ -8,14 +8,14 @@ pub type EntityId = u64;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PrimitiveShape {
+    /// Analytic sphere; cheapest collider.
+    Sphere,
     /// Oriented box.
     Box,
     /// Capsule; characters and limbs.
     Capsule,
     /// Convex hull evaluated from a signed distance field.
     ConvexHullSdf,
-    /// Analytic sphere; cheapest collider.
-    Sphere,
     /// Diggable voxel region with dynamic collision rebuilds.
     VoxelVolume,
 }
@@ -24,41 +24,41 @@ pub enum PrimitiveShape {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RenderProfile {
-    /// Toon shading with custom ramps and ink outlines (comic worlds).
-    CelStylized,
     /// Physically based materials with ray-traced lighting (realistic worlds).
     PbrLumen,
+    /// Toon shading with custom ramps and ink outlines (comic worlds).
+    CelStylized,
 }
 
 /// Programmable atmosphere shell, from planet.toml [atmosphere].
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct AtmosphereSpec {
+    pub entry_height_m: f64,
     pub cloud_bottom_m: f64,
     pub cloud_top_m: f64,
-    pub entry_height_m: f64,
     pub max_low_alt_speed_mps: f64,
 }
 
 /// Full specification of one playable planet, from planet.toml [planet] plus [atmosphere].
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct PlanetSpec {
+    pub slug: String,
+    pub seed: u64,
+    pub radius_km: f64,
+    pub gravity_g: f64,
+    pub sea_level_m: f64,
+    pub render_profile: RenderProfile,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub atmosphere: Option<AtmosphereSpec>,
-    pub gravity_g: f64,
-    pub radius_km: f64,
-    pub render_profile: RenderProfile,
-    pub sea_level_m: f64,
-    pub seed: u64,
-    pub slug: String,
 }
 
 /// Double-precision rotation quaternion (x, y, z, w), unit length.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Quat {
-    pub w: f64,
     pub x: f64,
     pub y: f64,
     pub z: f64,
+    pub w: f64,
 }
 
 /// Double-precision 3D vector in 64-bit floating-origin world coordinates (metres).
@@ -80,15 +80,15 @@ pub struct Transform {
 /// Atomic physical body: one entry of the Matter & Geometry primitive domain.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct BodySpec {
+    pub name: String,
+    pub shape: PrimitiveShape,
+    pub transform: Transform,
+    pub mass_kg: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub density_kg_m3: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub friction: Option<f64>,
-    pub mass_kg: f64,
-    pub name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub restitution: Option<f64>,
-    pub shape: PrimitiveShape,
-    pub transform: Transform,
 }
 

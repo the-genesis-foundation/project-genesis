@@ -8,10 +8,10 @@ namespace genesis_sim::host {
 
 const char* to_string(PrimitiveShape value) {
     switch (value) {
+        case PrimitiveShape::Sphere: return "sphere";
         case PrimitiveShape::Box: return "box";
         case PrimitiveShape::Capsule: return "capsule";
         case PrimitiveShape::ConvexHullSdf: return "convex_hull_sdf";
-        case PrimitiveShape::Sphere: return "sphere";
         case PrimitiveShape::VoxelVolume: return "voxel_volume";
         default: return "unknown";
     }
@@ -19,8 +19,8 @@ const char* to_string(PrimitiveShape value) {
 
 const char* to_string(RenderProfile value) {
     switch (value) {
-        case RenderProfile::CelStylized: return "cel_stylized";
         case RenderProfile::PbrLumen: return "pbr_lumen";
+        case RenderProfile::CelStylized: return "cel_stylized";
         default: return "unknown";
     }
 }

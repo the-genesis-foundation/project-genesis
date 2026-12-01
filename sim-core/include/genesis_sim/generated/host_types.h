@@ -13,10 +13,10 @@ using EntityId = std::uint64_t;
 
 // Collision and render shape of an atomic body.
 enum class PrimitiveShape : std::uint8_t {
+    Sphere,
     Box,
     Capsule,
     ConvexHullSdf,
-    Sphere,
     VoxelVolume,
 };
 
@@ -24,37 +24,37 @@ const char* to_string(PrimitiveShape value);
 
 // Per-planet art style, from README section 5.
 enum class RenderProfile : std::uint8_t {
-    CelStylized,
     PbrLumen,
+    CelStylized,
 };
 
 const char* to_string(RenderProfile value);
 
 // Programmable atmosphere shell, from planet.toml [atmosphere].
 struct AtmosphereSpec {
+    double entry_height_m;
     double cloud_bottom_m;
     double cloud_top_m;
-    double entry_height_m;
     double max_low_alt_speed_mps;
 };
 
 // Full specification of one playable planet, from planet.toml [planet] plus [atmosphere].
 struct PlanetSpec {
-    std::optional<AtmosphereSpec> atmosphere;
-    double gravity_g;
-    double radius_km;
-    RenderProfile render_profile;
-    double sea_level_m;
-    std::uint64_t seed;
     std::string slug;
+    std::uint64_t seed;
+    double radius_km;
+    double gravity_g;
+    double sea_level_m;
+    RenderProfile render_profile;
+    std::optional<AtmosphereSpec> atmosphere;
 };
 
 // Double-precision rotation quaternion (x, y, z, w), unit length.
 struct Quat {
-    double w;
     double x;
     double y;
     double z;
+    double w;
 };
 
 // Double-precision 3D vector in 64-bit floating-origin world coordinates (metres).
@@ -73,13 +73,13 @@ struct Transform {
 
 // Atomic physical body: one entry of the Matter & Geometry primitive domain.
 struct BodySpec {
-    std::optional<double> density_kg_m3;
-    std::optional<double> friction;
-    double mass_kg;
     std::string name;
-    std::optional<double> restitution;
     PrimitiveShape shape;
     Transform transform;
+    double mass_kg;
+    std::optional<double> density_kg_m3;
+    std::optional<double> friction;
+    std::optional<double> restitution;
 };
 
 }  // namespace genesis_sim::host
