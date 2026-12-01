@@ -1,0 +1,52 @@
+name: fast-lane
+
+# Tier 1 checks from README section 4: every push and PR, under 90 seconds.
+# The Tier 2 self-hosted UE 5.8 build is maintainer-gated and lives elsewhere.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  codegen-drift:
+    name: codegen up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Regenerate bindings from schemas/
+        run: cargo xtask codegen
+        working-directory: platform
+      - name: Fail on drift between schemas and generated files
+        run: git diff --exit-code
+
+  rust:
+    name: rust lint and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - name: Format check
+        run: cargo fmt --all --check
+        working-directory: platform
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+        working-directory: platform
+      - name: Tests
+        run: cargo test --workspace
+        working-directory: platform
+
+  cpp:
+    name: sim-core native tests and fuzz smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S sim-core -B sim-core/build -DGENESIS_SIM_BUILD_TESTS=ON
+      - name: Build
+        run: cmake --build sim-core/build --parallel
+      - name: Test (unit tests + deterministic fuzz smoke)
+        run: ctest --test-dir sim-core/build --output-on-failure
