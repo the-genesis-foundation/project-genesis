@@ -90,6 +90,18 @@ fn parse_field_type(raw: &str) -> Result<FieldType, String> {
     })
 }
 
+/// An enum variant key is its wire name in every target. C++ and Luau use the
+/// key as written, while Rust's serde rebuilds it from the PascalCase
+/// identifier, which only round-trips for lowercase words that each start
+/// with a letter (`mesh_2d` would come back as `mesh2d`).
+fn is_wire_safe_variant(name: &str) -> bool {
+    name.split('_').all(|word| {
+        let mut chars = word.chars();
+        matches!(chars.next(), Some(first) if first.is_ascii_lowercase())
+            && chars.all(|character| character.is_ascii_lowercase() || character.is_ascii_digit())
+    })
+}
+
 fn scalar_name(name: &str) -> Result<Scalar, String> {
     match parse_field_type(name)? {
         FieldType::Scalar(scalar) => Ok(scalar),
@@ -149,6 +161,12 @@ fn parse_schema(raw: &str) -> Result<Schema, String> {
             let variant_doc = doc_value
                 .as_str()
                 .ok_or_else(|| format!("enums.{name}.{variant} must be a doc string"))?;
+            if !is_wire_safe_variant(variant) {
+                return Err(format!(
+                    "enums.{name}.{variant} must be lowercase snake_case words that each \
+                     start with a letter, so Rust, C++ and Luau share one wire name"
+                ));
+            }
             variants.push((variant.clone(), variant_doc.to_string()));
         }
         schema
