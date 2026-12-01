@@ -16,7 +16,7 @@
 
 *Engineering Specification v6.2 (29 November 2026). This README is the canonical specification.*
 
-[60-Second Overview](#1-what-is-project-genesis-in-60-seconds) · [Locked Rules](#2-the-7-golden-rules-no-surprises) · [Repos & Tracks](#3-how-the-code--licensing-are-organized) · [Planetary Rendering](#5-how-planets-look--stream-orbit-to-street) · [Ships & Physics](#6-space-flight-orbits--walkable-starships) · [AI World Builder](#8-ai-world-building-with-genesis-mcp) · [Self-Hosting](#9-self-hosting-stage-a--zero-trust-federation) · [Roadmap](#10-the-8-phase-proof-driven-roadmap--benchmarks) · [Architecture & Plan](#11-unrestricted-creation-architecture--workstream-plan)
+[60-Second Overview](#1-what-is-project-genesis-in-60-seconds) · [Locked Rules](#2-the-7-golden-rules-no-surprises) · [Repos & Tracks](#3-how-the-code--licensing-are-organized) · [Planetary Rendering](#5-how-planets-look--stream-orbit-to-street) · [Ships & Physics](#6-space-flight-orbits--walkable-starships) · [AI World Builder](#8-ai-world-building-with-genesis-mcp) · [Self-Hosting](#9-self-hosting-stage-a--zero-trust-federation) · [Roadmap](#10-the-8-phase-proof-driven-roadmap--benchmarks) · [Architecture & Plan](#11-unrestricted-creation-architecture--workstream-plan) · [World Content](#12-world-content-terrain-objects-wearables-people--space)
 
 </div>
 
@@ -477,6 +477,11 @@ This is the "any game mode" foundation.
 Terrain, layouts, and validation are genre-neutral tools.
 Whether your planet becomes a battle royale arena, a race circuit, or a kart track, the AI measures the same ground with the same tools.
 
+### Content Tools (Section 12)
+
+The toolchain adds `world.set_terrain_palette`, `asset.catalog_query`, `asset.validate`, `avatar.compose_appearance`, `world.set_population`, `system.create`, `system.ephemeris` and `galaxy.query`, and extends `terrain_survey` with material IDs and `primitive.compose` with materials and SDF trees.
+Each obeys the same rule as the three tools above: deterministic SHA-256 fixtures, zero hardcoded outputs, and a `genesis-cli --json` twin.
+
 ### Human + Bounded AI Agent Governance
 
 | Role | Owns | Hard Guardrail (Must Not Own Alone) |
@@ -762,7 +767,7 @@ On top of the section 7 script cage:
 ./bin/genesis-cli sim step --ticks 600 --telemetry ./out/telemetry.json
 ```
 
-### The Four Engine Workstreams
+### The Five Engine Workstreams
 
 These land inside the phase gates of section 10; they do not replace them.
 
@@ -772,9 +777,49 @@ These land inside the phase gates of section 10; they do not replace them.
 | **2. Planet & World-Gen Engine** | SDF/noise evaluator, 64-bit floating origin, vector gravity, atmosphere/fluid volumes. | Phase 2 (terrain) and Phase 4 (orbital rails). |
 | **3. Atomic Primitive ECS & Pooled Luau** | Data-oriented ECS of bodies, joints, sensors, buses, VFX; pooled coroutines, capabilities, circuit breakers, fixed-tick netcode. | Phases 2-4 in `GenesisSimCore`; hardens the Phase 3 script cage. |
 | **4. Universal `genesis-mcp` & `genesis-cli`** | Dual-transport MCP + JSON CLI parity: `schema.inspect`, `world.*`, `primitive.*`, `sim.*`, plus agent bootstrap files. | Phase 3 `v0.1` toolchain (extends the section 8 tool set). |
+| **5. World Content Pipeline** | Prefab and wearable manifests, terrain palettes, avatar base, archetypes, `system.toml`, plus the `asset.*`, `avatar.*`, `system.*` and `galaxy.*` tools. | Phases 2-7 as section 12 lists; no phase moves. |
 
 </div>
 
+---
+
+## 12. World Content: Terrain, Objects, Wearables, People & Space
+
+Every planet is built from the same kinds of content, and each kind has one format, one licence rule and one budget.
+People make the base art; AI agents choose, place, compose and parametrize it through `genesis-mcp`.
+
+### One Asset, Two Art Styles
+
+Every asset has one shape and two looks: a `pbr_lumen` material set and a `cel_stylized` material set.
+The planet where the asset is seen decides which look it wears.
+Asset source lives in `genesis-assets` as `.blend` and glTF 2.0, with an SPDX licence line per asset in its manifest.
+Only `CC0-1.0` and `CC-BY-4.0` art is accepted, and a credits screen is built from the manifests.
+Planets may carry their own art files from `Phase 6`, and until then planet art is kit and procedural only.
+
+| Content | Format | Who Makes It | Budget | Lands In |
+| :--- | :--- | :--- | :--- | :--- |
+| **Terrain materials** | `[terrain]` palette in `planet.toml` (at most `16` materials) + biome rules | People make texture sets; agents choose palettes and rules | Palette size + texture budget in `genesis.toml` | `Phase 2`, cel looks in `Phase 5` |
+| **Buildings & props** | `schemas/prefab_manifest.json`; every kit prefab has a `GreyboxKit` twin | People make the kit; agents place it; creators compose their own from SDF solids | Prefab and VRAM budgets in `genesis.toml` | `Phase 2` greybox, `Phase 3` solver, `Phase 5` full kit |
+| **Wearables** | Prefab manifest + slot, skeleton, tier `S`/`M`/`L`, fallback | Curated catalog first | Destination appearance tier; over-tier items fall back | `Phase 3` local, `Phase 7` Vault-signed |
+| **Avatars** | One open skeleton, parametric body, base animation set | People make the base; players set parameters | Avatar tier per destination | `Phase 3` |
+| **Crowds & creatures** | Archetype table: body range + wearables + optional Luau | Agents compose from the catalog | Agent counts in `genesis.toml` (`128` synced NPCs) | `Phase 3` tool, `Phase 5` scale |
+| **Star systems** | `system.toml`: star + bodies with Kepler elements + gates | Operators, through agents | Inside the `20-50 million km` range | `Phase 4`, sky in `Phase 5` |
+| **Galaxy** | Star systems with 3D positions in the Jump Gate registry | Operators claim a slot | One registry entry per system | `Phase 7` |
+
+### Wearables Travel as Hashes, Not Meshes
+
+The Vault's Appearance record holds body parameters and one wearable content hash per slot.
+Meshes are downloaded over the same HTTPS / R2 path as terrain snapshots and checked against the signed hash.
+A destination's `genesis.toml` sets its appearance tier; any wearable above it is replaced by its fallback, so the clamp is deterministic.
+A planet may design a wearable, but only the Vault grants it, so Golden Rule 5 holds.
+Wearables come from a curated catalog first, and submissions open at `Phase 7`.
+
+### Space and the Sky
+
+GenesisSimCore turns a star's temperature into its light colour, so both art styles share one sun.
+The sky is a deterministic starfield from the galaxy seed, with real neighbouring systems drawn at their true direction.
+Players cross a system by flight (`Phase 4`) and the galaxy through Jump Gates (`Phase 7`), choosing destinations on a galaxy map read from the registry.
+
 <div align="center">
-<sub>Engineering Specification v6.2 (29 November 2026), updated with the Galactic Vault amendment and the unrestricted-creation architecture amendment. This README is the canonical specification.</sub>
+<sub>Engineering Specification v6.2 (29 November 2026), updated with the Galactic Vault amendment, the unrestricted-creation architecture amendment, and the world content amendment (Technical Director decision of 1 December 2026, including planet art files from Phase 6 and wearable submissions at Phase 7). This README is the canonical specification.</sub>
 </div>
