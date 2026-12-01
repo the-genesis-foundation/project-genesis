@@ -16,7 +16,7 @@
 
 *Engineering Specification v6.2 (29 November 2026). This README is the canonical specification.*
 
-[60-Second Overview](#1-what-is-project-genesis-in-60-seconds) · [Locked Rules](#2-the-7-golden-rules-no-surprises) · [Repos & Tracks](#3-how-the-code--licensing-are-organized) · [Planetary Rendering](#5-how-planets-look--stream-orbit-to-street) · [Ships & Physics](#6-space-flight-orbits--walkable-starships) · [AI World Builder](#8-ai-world-building-with-genesis-mcp) · [Self-Hosting](#9-self-hosting-stage-a--zero-trust-federation) · [Roadmap](#10-the-8-phase-proof-driven-roadmap--benchmarks)
+[60-Second Overview](#1-what-is-project-genesis-in-60-seconds) · [Locked Rules](#2-the-7-golden-rules-no-surprises) · [Repos & Tracks](#3-how-the-code--licensing-are-organized) · [Planetary Rendering](#5-how-planets-look--stream-orbit-to-street) · [Ships & Physics](#6-space-flight-orbits--walkable-starships) · [AI World Builder](#8-ai-world-building-with-genesis-mcp) · [Self-Hosting](#9-self-hosting-stage-a--zero-trust-federation) · [Roadmap](#10-the-8-phase-proof-driven-roadmap--benchmarks) · [Architecture & Plan](#11-unrestricted-creation-architecture--workstream-plan)
 
 </div>
 
@@ -51,7 +51,7 @@ Each planet's owner still decides what actually *works* there, like a kart world
 ### How People Build
 
 You don't learn clunky in-game "Creative Mode" menus.
-You tell an AI coding agent (**Claude Code** or **Google Antigravity**) what you want, like "put a fishing town on the coast."
+You tell any AI coding agent (**Claude Code**, **Google Antigravity**, or any MCP or CLI compatible agent) what you want, like "put a fishing town on the coast."
 The AI doesn't guess 3D coordinates and hope for the best.
 It calls real measuring and layout tools - the **Rust Model Context Protocol (MCP)** solvers - which use the exact same terrain math the game server runs.
 So when the AI says "this ground is flat enough to build on," it's true.
@@ -697,6 +697,84 @@ flowchart LR
 
 ---
 
+---
+
+## 11. Unrestricted Creation Architecture & Workstream Plan
+
+The engine exists to impose **physics, not opinions**.
+Full document: [`docs/ARCHITECTURE_AND_PLAN.md`](docs/ARCHITECTURE_AND_PLAN.md).
+The summary below is the canonical placement; the document carries the full detail.
+
+### Two Layers: An Always-On Engine Floor, Opt-In Game Rules
+
+| Layer | What It Is | Always On? |
+| :--- | :--- | :--- |
+| **Layer 0: Engine Stability Clamps** | Mathematical crash immunity, not gameplay limits: IEEE-754 `NaN`/infinity sanitizers, dynamic collision sub-stepping (no tunneling, no artificial low-speed caps), octree/clipmap LOD streaming, memory pool bounds, cooperative coroutine time-slicing. | Yes, in C++, unremovable. |
+| **Layer 1: Ruleset Manifests** | Optional JSON/Luau rulesets (`sandbox_unrestricted.json`, `survival_flux.json`, `competitive_pvp.json`) that add resource, power, heat, or mass budgets, metered in C++ as forces, raycasts, and projectiles actually execute. | No. Default manifest is `sandbox_unrestricted`: zero artificial caps. |
+
+This is how the two truths of this project coexist: creative building and planet generation run with **zero artificial stat caps**, while a host who wants a survival economy or a competitive mode loads the manifest that meters it.
+A planet's structured game mode still fits the resource budget its ruleset declares, per Golden Rule 4.
+
+### Freely Composable Atomic Primitives
+
+No rigid "car" or "weapon" presets.
+`GenesisSimCore` exposes atomic building blocks that Luau scripts and AI agents compose freely:
+
+| Primitive Domain | Raw C++ Capabilities | Example Creations (Luau / Agent-Built) |
+| :--- | :--- | :--- |
+| **Planet & Spatial** | 64-bit floating origin, SDF/voxel volumes, programmable 3D vector gravity fields (point-mass, ringworld, anomalies), atmosphere & fluid volumes | Exoplanets, hollow worlds, ringworlds, cave networks, terraforming rigs |
+| **Matter & Geometry** | Procedural meshes, SDF solids, custom density, friction, restitution, fracture thresholds | Custom hulls, deformable tires, breakable structures |
+| **Constraints & Forces** | 6-DOF joints, servos, springs, force/impulse emitters, aero/hydrofoil surfaces | Walking mechs, VTOLs, orbital tethers, active suspension |
+| **Sensors & Signal I/O** | Raycasts, radar sweeps, IMUs, barometers, stress sensors, virtual CAN/signal buses | Autonomous rovers, fly-by-wire avionics, multi-script modular craft |
+| **Visuals & Audio** | Programmable shaders/materials, particles, dynamic lights, procedural synth/granular audio | Thruster plumes, exhaust backfires, reactive HUDs |
+
+Worlds run in a **64-bit floating-origin coordinate space** (`double` world coordinates, local `float` physics islands), with hybrid SDF + chunked-octree voxels and SIMD/GPU noise graphs (`fbm`, `voronoi`, `ridged`, `union`, `subtract`, `smooth_blend`) and collision-mesh regeneration during terraforming.
+
+### Pooled Capability-Based Luau Runtime
+
+On top of the section 7 script cage:
+
+- **Pooled sandboxed threads**: `luaL_sandboxthread` with frozen globals, shared read-only prototypes, and a C++ slab allocator, instead of a full `lua_State` per vehicle or weapon.
+- **Capability handles, not world access**: a script sees only the components physically wired to its entity; detach a thruster and its capability degrades cleanly.
+- **Circuit breakers**: runaway loops trip per-subsystem breakers with telemetry instead of freezing the simulation.
+- **Server-authoritative forces, client prediction**: gameplay-critical forces run on fixed server ticks (`-O2` Luau bytecode); cosmetic VFX and predicted inputs stay client-side.
+
+### Any Agent, Any Harness
+
+- **MCP clients** (Claude Code, Codex CLI, Cursor, Windsurf, Cline, Roo Code, OpenCode, Zed): JSON-RPC 2.0 over `stdio`, or Streamable HTTP/SSE for remote and multi-agent swarms.
+- **Shell agents** (Aider, SWE-agent, custom loops): `genesis-cli --json`, 1:1 parity with every MCP tool.
+- **Zero-hallucination discovery**: auto-generated `.d.luau` definitions, JSON Schemas for planet/primitive specs, and this repo's `AGENTS.md`, so agents inspect real APIs instead of guessing.
+
+```json
+{
+  "mcpServers": {
+    "genesis": {
+      "command": "./bin/genesis-mcp",
+      "args": ["--mode", "stdio", "--ruleset", "sandbox_unrestricted"]
+    }
+  }
+}
+```
+
+```bash
+./bin/genesis-cli schema list --json
+./bin/genesis-cli world create-planet --spec ./planets/custom_world.json --json
+./bin/genesis-cli sim step --ticks 600 --telemetry ./out/telemetry.json
+```
+
+### The Four Engine Workstreams
+
+These land inside the phase gates of section 10; they do not replace them.
+
+| Workstream | Scope | Lands In |
+| :--- | :--- | :--- |
+| **1. Crash-Immune Foundation & Ruleset Layer** | Layer 0 clamps; Layer 1 ruleset loader with flux/capacitor metering. | `GenesisSimCore` from Phase 0; loader with the Phase 3 toolchain. |
+| **2. Planet & World-Gen Engine** | SDF/noise evaluator, 64-bit floating origin, vector gravity, atmosphere/fluid volumes. | Phase 2 (terrain) and Phase 4 (orbital rails). |
+| **3. Atomic Primitive ECS & Pooled Luau** | Data-oriented ECS of bodies, joints, sensors, buses, VFX; pooled coroutines, capabilities, circuit breakers, fixed-tick netcode. | Phases 2-4 in `GenesisSimCore`; hardens the Phase 3 script cage. |
+| **4. Universal `genesis-mcp` & `genesis-cli`** | Dual-transport MCP + JSON CLI parity: `schema.inspect`, `world.*`, `primitive.*`, `sim.*`, plus agent bootstrap files. | Phase 3 `v0.1` toolchain (extends the section 8 tool set). |
+
+</div>
+
 <div align="center">
-<sub>Engineering Specification v6.2 (29 November 2026), updated with the Galactic Vault amendment. This README is the canonical specification.</sub>
+<sub>Engineering Specification v6.2 (29 November 2026), updated with the Galactic Vault amendment and the unrestricted-creation architecture amendment. This README is the canonical specification.</sub>
 </div>
