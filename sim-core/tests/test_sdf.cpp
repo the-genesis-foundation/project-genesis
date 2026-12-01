@@ -82,6 +82,21 @@ void test_extreme_inputs_stay_finite() {
     // (h clamps to 0) without ever touching 0 * inf.
     CHECK(genesis_sim::sdf_smooth_blend(max_double, -max_double, 1.0) == -max_double);
     CHECK(genesis_sim::sdf_smooth_blend(max_double, max_double, 1.0) == max_double);
+
+    // Every parameter is sanitized-but-huge, not only the point: the plane's
+    // dot product, a negative radius and a wide blend all exceed the double
+    // range and must saturate instead of returning inf.
+    const double inverse_sqrt2 = 1.0 / std::sqrt(2.0);
+    CHECK(genesis_sim::sdf_plane({max_double, max_double, 0.0}, {inverse_sqrt2, inverse_sqrt2, 0.0}, 0.0) ==
+          max_double);
+    CHECK(genesis_sim::sdf_plane({0.0, max_double, 0.0}, {0.0, 1.0, 0.0}, -max_double) == max_double);
+    CHECK(genesis_sim::sdf_plane({0.0, -max_double, 0.0}, {0.0, 1.0, 0.0}, max_double) == -max_double);
+    CHECK(genesis_sim::sdf_sphere({max_double, 0.0, 0.0}, origin, -max_double) == max_double);
+    CHECK(genesis_sim::sdf_smooth_blend(max_double, max_double, max_double) == max_double);
+
+    // A saturated distance composes: blending it never yields NaN.
+    const double far_plane = genesis_sim::sdf_plane({0.0, max_double, 0.0}, {0.0, 1.0, 0.0}, -max_double);
+    CHECK(genesis_sim::sdf_smooth_blend(far_plane, 1.0, 1.0) == 1.0);
 }
 
 void test_determinism() {
@@ -100,6 +115,7 @@ int main() {
     test_plane_distance();
     test_csg_combinators();
     test_smooth_blend_bounds();
+    test_extreme_inputs_stay_finite();
     test_determinism();
     std::printf("test_sdf: all checks passed\n");
     return 0;
