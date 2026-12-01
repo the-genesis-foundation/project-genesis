@@ -1,8 +1,8 @@
 # Project Genesis: Unrestricted Creation Architecture & Implementation Plan
 
 > Relationship to the canonical spec: `README.md` remains the single canonical engineering specification.
-> This document defines the engine-floor philosophy, the atomic primitive surface, and the four engine workstreams.
-> Its four workstreams are not a competing roadmap: they land inside the README's gated phases (section 10) and pass the same `BM-01` to `BM-06` benchmarks.
+> This document defines the engine-floor philosophy, the atomic primitive surface, and the five engine workstreams.
+> Its five workstreams are not a competing roadmap: they land inside the README's gated phases (section 10) and pass the same `BM-01` to `BM-06` benchmarks.
 > Reconciliation of the one apparent tension: the README keeps the rule that a planet's structured game mode must fit its resource budget.
 > Under the model below, budgets are not hardcoded in the engine; they arrive with the ruleset manifest a host chooses to load, which is exactly how a budgeted mode stays enforceable while unrestricted creation stays cap-free.
 
@@ -63,7 +63,7 @@ Project Genesis is designed to work seamlessly with **any AI coding agent or dev
 
 ---
 
-## 2. Implementation Plan (Four Engine Workstreams)
+## 2. Implementation Plan (Five Engine Workstreams)
 
 ### Workstream 1: Crash-Immune C++ Foundation & Ruleset Layer
 
@@ -96,6 +96,12 @@ Mapping into the canonical roadmap: the ECS unification lands alongside Phases 2
 2. **Agent Bootstrap Files:** Provide root `AGENTS.md`, `.mcp.json`, and JSON-RPC/CLI specs so any coding agent can immediately discover and execute workflows.
 
 Mapping into the canonical roadmap: this is the Phase 3 `v0.1` toolchain scope, already described in README section 8 (`terrain_survey`, `district_layout_solve`, `validate_planet`); the tool list above extends that set with schema inspection and primitive composition once the ECS exists.
+
+### Workstream 5: World Content Pipeline
+
+Prefab and wearable manifests, terrain palettes, avatar base, archetypes, `system.toml`, plus the `asset.*`, `avatar.*`, `system.*` and `galaxy.*` tools.
+
+Mapping into the canonical roadmap: Phases 2-7 as README section 12 lists; no phase moves.
 
 ---
 
