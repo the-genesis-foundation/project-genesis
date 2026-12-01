@@ -191,9 +191,9 @@ fn parse_schema(raw: &str) -> Result<Schema, String> {
         let returns = value
             .get("returns")
             .and_then(toml::Value::as_str)
-            .map(parse_field_type)
-            .transpose()?
-            .unwrap_or(FieldType::Scalar(Scalar::Bool));
+            .ok_or_else(|| format!("verbs.{name} is missing a `returns` type string"))?
+            .to_string();
+        let returns = parse_field_type(&returns)?;
         schema
             .verbs
             .insert(name.clone(), Verb { doc, args, returns });
@@ -785,6 +785,70 @@ mod tests {
             generate_luau(&schema).unwrap(),
             generate_luau(&schema).unwrap()
         );
+    }
+
+    #[test]
+    fn malformed_sections_are_rejected() {
+        assert!(
+            parse_schema("schema_version = 1\n[types.Body]\ndoc = \"d\"\nshape = 3\n")
+                .expect_err("field values must be type strings")
+                .contains("must be a type string")
+        );
+        assert!(
+            parse_schema("schema_version = 1\n[types.Body]\nshape = \"u64\"\n")
+                .expect_err("types need doc strings")
+                .contains("missing a `doc` string")
+        );
+        assert!(
+            parse_schema("schema_version = 1\n[enums.Mode]\nfast = \"quick\"\n")
+                .expect_err("enums need doc strings")
+                .contains("missing a `doc` string")
+        );
+    }
+
+    #[test]
+    fn verbs_require_explicit_returns() {
+        let error = parse_schema(
+            r#"
+            schema_version = 1
+            [aliases.EntityId]
+            doc = "entity id"
+            base = "u64"
+            [verbs.despawn]
+            doc = "remove"
+            args.entity = "EntityId"
+            "#,
+        )
+        .expect_err("a verb without returns must be rejected");
+        assert!(error.contains("missing a `returns` type string"));
+    }
+
+    #[test]
+    fn cpp_enum_emitter_generates_to_string() {
+        let schema = schema_from(
+            r#"
+            schema_version = 1
+            [enums.RenderProfile]
+            doc = "art style"
+            pbr_lumen = "realistic"
+            cel_stylized = "toon"
+            "#,
+        );
+        let cpp = generate_cpp_enums(&schema);
+        assert!(cpp.contains("case RenderProfile::PbrLumen: return \"pbr_lumen\";"));
+        assert!(cpp.contains("case RenderProfile::CelStylized: return \"cel_stylized\";"));
+        assert!(cpp.contains("default: return \"unknown\";"));
+    }
+
+    #[test]
+    fn repo_recipe_schema_passes_validation() {
+        // The committed schemas/recipe_format.json must stay valid; this test
+        // keeps the validator itself from rotting away unused.
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .canonicalize()
+            .expect("repository root resolves");
+        validate_recipe_schema(&root).expect("committed recipe schema is valid");
     }
 
     #[test]
