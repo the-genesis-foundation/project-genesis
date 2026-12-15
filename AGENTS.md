@@ -49,7 +49,9 @@ Gate rule: never advance a phase just because code compiles (README section 10).
 
 ## Verification gates
 
-Every change needs a separate reviewer who did not write the change, this project's own tests, and passing GitHub checks. The owner approves every merge.
+Before merge, every change needs a separate reviewer who did not write it, this project's own tests, and passing GitHub checks.
+The owner approves every merge.
+The gates below come on top of this rule and never replace it.
 
 - While coding, follow the tdd-workflow skill.
 - Completion gate: run the verification-loop skill (build, type check, lint, tests with coverage, security grep, diff review) and report its PASS/FAIL verdict before declaring work done.
@@ -61,6 +63,7 @@ Note: work touching the Galactic Vault, item or currency economies, cross-server
 
 ## Progress log (append-only, newest first)
 
+- 2026-12-15: DONE replaced the no-mistakes text under Verification gates with the owner's rule: a separate reviewer, this project's own tests and passing GitHub checks before merge, and the owner approves every merge. No phase moved.
 - 2026-12-01: Art amendment written into README (one sentence in section 3, art tools in section 8, the generator register in the section 11 World Content Pipeline row, and section 12's second sentence, two table cells and new "How Art Is Made" part, plus the footer's specification line).
   Technical Director decision of 2026-12-01, answers quoted: "After Phase 0 frees the PC" (when a hands-on trial happens), "CC0-1.0 with a provenance record" (licence of an AI-made or code-made asset), "Open licences only (MIT, Apache, BSD, CC0)" (model licences the generator register allows), "Draft a README amendment next", "Yes, when the provider grants full ownership" (kit assets from a creator's own paid 3D API key), and "Approved as shown" on both review pages.
   No phase moved.
