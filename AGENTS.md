@@ -49,15 +49,13 @@ Gate rule: never advance a phase just because code compiles (README section 10).
 
 ## Verification gates
 
-This repository is not initialized with `no-mistakes init`, so the full gate is unavailable here.
+Every change needs a separate reviewer who did not write the change, this project's own tests, and passing GitHub checks. The owner approves every merge.
 
 - While coding, follow the tdd-workflow skill.
 - Completion gate: run the verification-loop skill (build, type check, lint, tests with coverage, security grep, diff review) and report its PASS/FAIL verdict before declaring work done.
 - For light, contained, review-only checks, deep-change-review is sufficient.
 - Escalators (auth, secrets, payments, SQL or migrations, deploy or infra, anything about to be pushed or pull-requested to a shared target) always take the heaviest gate available.
 - If unsure which tier applies, take the heavier gate.
-
-To promote this repository to the full no-mistakes gate, run `no-mistakes init` first.
 
 Note: work touching the Galactic Vault, item or currency economies, cross-server trust, or anything about to be pushed to a shared target always takes the heaviest gate available.
 
